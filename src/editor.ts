@@ -15,6 +15,7 @@ export {
   keepCommentBoxWarm,
   type CommentBoxProps,
   type CommentBoxDraft,
+  type BoxTitled,
   type CommentBoxEdit,
   type BoxFile,
   type BoxFileState,

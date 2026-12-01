@@ -21,6 +21,9 @@ The one box every app writes a comment, a reply and a line of a conversation in:
 - `about` when the new comment will be on a part of the page: a strip above the box, on the inset fill, its ✕ in it, `view` being the `about` the posted **ConversationCard** will carry (a **QuotedLine**, your words for a block), and `remove` its ✕ in your words ("Comment on the whole page instead"). Not drawn on an edit or a closed box.
 - `marked` when the app has its own reason for the bar down the text, besides an urgent mention, which always draws it.
 - `onEditor` when something outside the box writes into it: the app keeps the editor it is handed and inserts into the box last used.
+- `top` for a row inside the box, 12px over the words: small **Tabs** choosing what is written. Not drawn on an edit.
+- `sendLabel` to say Send in words ("Post"), a small primary **Button** in place of the arrow, for a box whose words land under it or somewhere else, not up in a thread above it.
+- `titled` when the first line is a title and the rest its text: the first line is drawn in a title's weight, each of the first two lines says what it is for while it is empty (`titled.title`, `titled.text`) in place of `placeholder`, and the second line is always there to click. Not on an edit.
 
 <Canvas of={CommentBoxStories.Refused} />
 
@@ -34,10 +37,13 @@ The one box every app writes a comment, a reply and a line of a conversation in:
 
 <Canvas of={CommentBoxStories.WithLinkChips} />
 
+<Canvas of={CommentBoxStories.Titled} />
+
 ## When not
 
 - Writing a document in place → the editor itself, with **EditorBlockHandle** and **SelectionToolbar**. Nothing is sent.
 - One line of plain text in a form → **TextInput** or **Textarea**.
+- `sendLabel` in a thread or a conversation → keep the arrow: the words go up into the lines above the box.
 
 ## How
 
@@ -78,6 +84,22 @@ const draft = composerDraft(createDraftStore(localStorage), draftKeys.thread(roo
 - **`referenceIcon` is optional.** Without it, `[`'s rows wear the kit's icon for the kind each address names (**LinkedIcon**: a message, an issue, a project, a topic, a document, another app's file), and a neutral square for one that names none.
 - **`keepCommentBoxWarm({ extensions, referenceView })`**, called once as the app starts, builds an editor while the page is idle, and the next empty box given those same `extensions` and `referenceView` (the same objects, in the same order) takes it, so it opens at once. A box opening with a draft or an edit, or with other extensions, builds its own. Keep `extensions` a module constant: a new array per render never matches.
 - **`onEditor` gets `null` as the box goes**, so a launcher never writes into a box that is gone.
+- **A titled box always holds a second line**, so read whether it holds words from its text (`editor.state.doc.textContent.trim()`), never from `editor.isEmpty`. What `send` gets is one paragraph per line: the first is the title.
+- **`top` and `titled` may come and go**, as an app keeps its box to one line until it is used: the words keep their place and the caret stays in them, and a titled box emptied and no longer titled is one line again.
+
+```tsx
+const [kind, setKind] = useState('one')
+
+<CommentBox
+  label="Write an entry"
+  placeholder="Write…"
+  people={people}
+  top={<Tabs tabs={kinds} active={kind} onChange={setKind} size="small" />}
+  titled={{ title: 'Title', text: 'Add details (optional)' }}
+  sendLabel="Post"
+  send={async (body) => publish(kind, body)}
+/>
+```
 
 ## What it owns
 
@@ -101,6 +123,9 @@ It does these by itself. Write none of them around it.
 | The bar down the text while an urgent mention is in the box | an urgent check |
 | The read-only line, with no editor built behind it when the box is closed from the start | a disabled box, or a line of your own |
 | Selected words painted in the selected colour, the one the format buttons' link field keeps them in | a `::selection` rule |
+| The top row 12px over the words, with the caret kept in the words as it comes and goes | a wrapper around the box, or a style moving a row inside it |
+| Send in words, off while there is nothing to send, sending as the arrow does | a button of your own beside the box |
+| A titled box's two lines: the first in a title's weight, each saying what it is for while empty, the second put back after a send | a second field, or placeholders of your own |
 
 ## Keys
 

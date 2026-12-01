@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Extension } from '@tiptap/core'
 import { EditorContent, type Editor } from '@tiptap/react'
 import { IconArrowUp } from '@tabler/icons-react'
+import { Button } from './Button'
 import { IconButton } from './IconButton'
 import { Toolbar } from './Toolbar'
 import { cn } from './cn'
@@ -100,6 +101,8 @@ export interface BoxFrameProps {
   empty?: boolean
   /** What is attached, under the text: `AttachmentCard pending`s. */
   attachments?: ReactNode
+  /** A row inside the box, over the text, 12px above it: small `Tabs` choosing what is written. */
+  top?: ReactNode
   /** The row under it all: the tools and Send, or the keys and Cancel/Save. */
   footer: ReactNode
   /** Signal's focus ring. Off for the edit box, whose edge only darkens on focus, as in Ship. Default on. */
@@ -109,19 +112,30 @@ export interface BoxFrameProps {
 }
 
 /** The one frame both boxes draw: the bordered box, its text in a `ScrollArea`, what is attached, the footer. */
-export function BoxFrame({ editor, marked = false, selection, placeholder, empty = false, attachments, footer, ring = true, className }: BoxFrameProps) {
+export function BoxFrame({ editor, marked = false, selection, placeholder, empty = false, attachments, top, footer, ring = true, className }: BoxFrameProps) {
+  const text = (
+    <div data-composer-editor data-marked={marked || undefined} className={cn('relative min-h-[20px] transition-all', marked && 'border-l-4 border-border-strong pl-2')}>
+      <ScrollArea className={COMPOSE_SCROLL_CLASSES.area} viewportClassName={COMPOSE_SCROLL_CLASSES.viewport} contentClassName={COMPOSE_SCROLL_CLASSES.content}>
+        <EditorContent editor={editor} />
+      </ScrollArea>
+      {selection && <SelectionToolbar editor={editor} {...selection} />}
+      {empty && placeholder != null && (
+        <div className="pointer-events-none absolute inset-0 flex flex-wrap items-center gap-1 text-body-2 text-text-muted">{placeholder}</div>
+      )}
+    </div>
+  )
   return (
     // Focused, the edge darkens (the send box in Signal takes the accent and its glow instead). In Leaf, the edge every
     // field takes, in the send box and the edit box alike (Katerina, 31 October); never the accent on Peek's edit box (1 November).
     <div className={cn(WRITING_BOX_CLASSES, ring && WRITING_RING_CLASSES, 'focus-within:border-border-strong leaf:focus-within:border-border-focus transition-colors', className)}>
-      <div data-composer-editor data-marked={marked || undefined} className={cn('relative min-h-[20px] transition-all', marked && 'border-l-4 border-border-strong pl-2')}>
-        <ScrollArea className={COMPOSE_SCROLL_CLASSES.area} viewportClassName={COMPOSE_SCROLL_CLASSES.viewport} contentClassName={COMPOSE_SCROLL_CLASSES.content}>
-          <EditorContent editor={editor} />
-        </ScrollArea>
-        {selection && <SelectionToolbar editor={editor} {...selection} />}
-        {empty && placeholder != null && (
-          <div className="pointer-events-none absolute inset-0 flex flex-wrap items-center gap-1 text-body-2 text-text-muted">{placeholder}</div>
-        )}
+      {/*
+        The top row sits 12px over the text, closer than the box's 16px between its parts: it belongs to the text. The
+        text keeps one parent whether a top row shows or not: a top row that comes as the box is focused would otherwise
+        rebuild the editor, and the caret with it.
+      */}
+      <div data-box-top={top ? '' : undefined} className="flex flex-col gap-3">
+        {top && <div className="flex items-center gap-2">{top}</div>}
+        {text}
       </div>
       {attachments && <div className="flex flex-wrap gap-2">{attachments}</div>}
       {footer}
@@ -151,6 +165,13 @@ export interface SendBoxProps {
   marked?: boolean
   /** The selection strip's buttons: its marks, Link, and the app's own (`actions`). */
   selection?: Pick<SelectionToolbarProps, 'marks' | 'link' | 'actions'>
+  /** A row inside the box, over the text: what the box writes, as small `Tabs`. */
+  top?: ReactNode
+  /**
+   * Send in words ("Post"), a small primary `Button`, in place of the arrow. For a box whose words do not go up
+   * into a conversation above it: the arrow says "up into the thread". Absent, the arrow.
+   */
+  sendLabel?: string
   className?: string
 }
 
@@ -158,7 +179,7 @@ export interface SendBoxProps {
  * The send box: the frame with the selection strip over the text, the tools
  * and Send under it. Enter sends (`ComposeKeys`), and so does the button.
  */
-export function SendBox({ editor, onSend, placeholder, tools, attachments, ready = false, holding = false, marked = false, selection, className }: SendBoxProps) {
+export function SendBox({ editor, onSend, placeholder, tools, attachments, ready = false, holding = false, marked = false, selection, top, sendLabel, className }: SendBoxProps) {
   const [empty, setEmpty] = useState(true)
   const canSend = (!empty || ready) && !holding
 
@@ -200,6 +221,7 @@ export function SendBox({ editor, onSend, placeholder, tools, attachments, ready
         placeholder={placeholder}
         empty={empty}
         attachments={attachments}
+        top={top}
         footer={
         // The tools are one strip — one Tab stop, arrows along it; Send, the answer rather than a tool, keeps its own.
         <div className="flex items-center justify-between">
@@ -213,6 +235,22 @@ export function SendBox({ editor, onSend, placeholder, tools, attachments, ready
           <div className="flex items-center gap-2.5">
             <span className={BOX_HINT_CLASSES}>Enter to send · Shift+Enter new line</span>
             {/* Focus stays in the text: the press sends on its way down. A keyboard press is the click (`detail` 0), so a click never sends twice. */}
+            {sendLabel ? (
+              <Button
+                variant="primary"
+                size="small"
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  send()
+                }}
+                onClick={(e) => {
+                  if (e.detail === 0) send()
+                }}
+                disabled={!canSend}
+              >
+                {sendLabel}
+              </Button>
+            ) : (
             <IconButton
               variant="primary"
               onMouseDown={(e) => {
@@ -230,6 +268,7 @@ export function SendBox({ editor, onSend, placeholder, tools, attachments, ready
             >
               <IconArrowUp size={16} stroke={1.5} />
             </IconButton>
+            )}
           </div>
         </div>
         }

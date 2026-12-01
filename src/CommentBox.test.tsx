@@ -4,7 +4,7 @@
  * sending held or shown at once, a refusal putting the words back, the edit
  * mode, drafts, files and the read-only line.
  */
-import { act, Suspense, use } from 'react'
+import { act, Suspense, use, useState } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { Extension, type Editor } from '@tiptap/core'
@@ -1006,5 +1006,87 @@ describe('the box draws only what a message can hold (PEE-83)', () => {
     expect(box().querySelector('hr, h3, s')).toBeNull()
     expect(editorOf().getText({ blockSeparator: '|' })).toBe('before|---|### small|gone')
     expect(box().querySelector('strong')?.textContent).toBe('gone')
+  })
+})
+
+/**
+ * A top row, Send in words, and a titled first line: a box that writes an entry with a title, whose kind is picked in
+ * the box and that lands under it rather than up in a thread.
+ */
+describe('a top row, Send in words, a titled first line', () => {
+  /** A box that shows its top row once it is focused, as an app keeps a box to one line until it is used. */
+  function RowOnFocus() {
+    const [open, setOpen] = useState(false)
+    return (
+      <div onFocus={() => setOpen(true)}>
+        <Box top={open ? <span>Row</span> : undefined} />
+      </div>
+    )
+  }
+
+  it('a top row that comes as the box is focused leaves the caret in the box', async () => {
+    render(<RowOnFocus />)
+    const text = document.querySelector('.ProseMirror') as HTMLElement
+    await act(async () => {
+      text.focus()
+    })
+    expect(screen.getByText('Row')).toBeTruthy()
+    expect(document.activeElement).toBe(text)
+  })
+
+  it('Send in words: the button says them, is off while the box is empty, and sends; the arrow is gone', async () => {
+    const send = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+    render(<Box sendLabel="Post" send={send} />)
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+    const post = screen.getByRole('button', { name: 'Post' }) as HTMLButtonElement
+    expect(post.disabled).toBe(true)
+    await type('Hello there')
+    expect(post.disabled).toBe(false)
+    await act(async () => {
+      fireEvent.mouseDown(post)
+    })
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(textOf(send.mock.calls[0][0])).toBe('Hello there')
+  })
+
+  const TITLED = { title: 'Title', text: 'Add details (optional)' }
+  const lines = () => Array.from(document.querySelectorAll('.ProseMirror > p'))
+  const saying = () => lines().map((line) => line.getAttribute('data-placeholder'))
+
+  it('titled: two lines from the start, each saying what it is for, in place of the placeholder; empty, it sends nothing', async () => {
+    const send = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+    render(<Box titled={TITLED} send={send} />)
+    await settle()
+    expect(saying()).toEqual(['Title', 'Add details (optional)'])
+    expect(screen.queryByText('Write…')).toBeNull()
+    await press('Enter')
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('titled: a written line stops saying it; the title and the text go out as two lines, and both lines come back empty', async () => {
+    const send = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+    render(<Box titled={TITLED} send={send} />)
+    await settle()
+    await act(async () => {
+      editorOf().chain().focus('start').insertContent('Heading').run()
+    })
+    expect(saying()).toEqual([null, 'Add details (optional)'])
+    await type('Under it')
+    expect(lines().map((line) => line.textContent)).toEqual(['Heading', 'Under it'])
+    await press('Enter')
+    await settle()
+    expect(send).toHaveBeenCalledTimes(1)
+    expect((send.mock.calls[0][0].content ?? []).map(textOf)).toEqual(['Heading', 'Under it'])
+    expect(saying()).toEqual(['Title', 'Add details (optional)'])
+  })
+
+  it('titled off in an empty box: one line again, with the placeholder', async () => {
+    const { rerender } = render(<Box titled={TITLED} />)
+    await settle()
+    expect(lines()).toHaveLength(2)
+    rerender(<Box />)
+    await settle()
+    expect(lines()).toHaveLength(1)
+    expect(screen.getByText('Write…')).toBeTruthy()
   })
 })
