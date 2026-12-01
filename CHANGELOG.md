@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.132.0 — 2026-12-01
 
 From Ship's Journal (Katerina, 1 December): an opened entry's "No comments yet." stood 4px left of its title; a
 status that could not be chosen yet vanished from the picker with no word; and the side panel's History reads as its
