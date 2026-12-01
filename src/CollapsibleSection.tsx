@@ -75,6 +75,12 @@ export interface CollapsibleSectionProps {
    */
   look?: 'heading' | 'row'
   /**
+   * Where the arrow sits: `before` the title (default), or 8px `after` it, for a section of a side panel that reads as
+   * its title first (Katerina, 1 December: Ship's History) — `SectionHeader`'s. A tree's row and an indented heading
+   * keep it before: their rows' line hangs from it.
+   */
+  chevronAt?: 'before' | 'after'
+  /**
    * With the `heading` look: the rows start under the title, past the
    * chevron — a folder in a sidebar, its files lightly indented under its
    * name (Katerina, 2 October). The `row` look always indents.
@@ -163,7 +169,7 @@ export function useRememberedOpen(storageKey: string | undefined, fallback: bool
   return [choice ?? fallback, setOpen]
 }
 
-export function CollapsibleSection({ title, defaultOpen = true, open: openProp, onOpenChange, pending = false, storageKey, openFor, icon, trailing, count, actions, menu, menuLabel, showActions, look = 'heading', indent = false, children, className, contentClassName }: CollapsibleSectionProps) {
+export function CollapsibleSection({ title, defaultOpen = true, open: openProp, onOpenChange, pending = false, storageKey, openFor, icon, trailing, count, actions, menu, menuLabel, showActions, look = 'heading', chevronAt = 'before', indent = false, children, className, contentClassName }: CollapsibleSectionProps) {
   // The section's default is the one it was drawn with: a later `defaultOpen` does not move it.
   const [initial] = useState(defaultOpen)
   const [openState, remember] = useRememberedOpen(storageKey, initial)
@@ -178,7 +184,7 @@ export function CollapsibleSection({ title, defaultOpen = true, open: openProp, 
   const shown = open && !pending
   return (
     <Collapsible.Root open={shown} onOpenChange={(next, details) => setOpen(pending && details.reason === 'trigger-press' ? !open : next)} className={cn('flex flex-col', className)}>
-      <SectionHeader title={title} chevron icon={icon} isExpanded={open} trailing={trailing} {...(count != null ? { count } : {})} actions={actions} menu={menu} menuLabel={menuLabel} showActions={showActions} look={look} className="shrink-0" render={<Collapsible.Trigger aria-expanded={open} aria-busy={pending && open ? true : undefined} />} />
+      <SectionHeader title={title} chevron chevronAt={chevronAt} icon={icon} isExpanded={open} trailing={trailing} {...(count != null ? { count } : {})} actions={actions} menu={menu} menuLabel={menuLabel} showActions={showActions} look={look} className="shrink-0" render={<Collapsible.Trigger aria-expanded={open} aria-busy={pending && open ? true : undefined} />} />
       {/* The slide: Base UI measures the panel and writes its height to a
           variable — `auto` again once the slide ends, so rows that arrive
           later are not clipped — and the panel is 0 high on its opening frame

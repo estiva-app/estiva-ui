@@ -96,6 +96,17 @@ export const ACurrentValueNotOffered: Story = {
   ),
 }
 
+/** An option there but not open yet (`disabledReason` on it): shut and greyed, and it says why under the pointer and when the arrow keys reach it, as a shut menu row does. */
+export const AnOptionWithAReason: Story = {
+  render: (args) => (
+    <Demo
+      {...args}
+      initial="in_progress"
+      options={args.options.map((option) => (option.value === 'done' ? { ...option, disabledReason: 'Finish every step first.' } : option))}
+    />
+  ),
+}
+
 /** In a `Field`, which is how a select appears in a form. */
 export const InAField: Story = {
   render: (args) => (

@@ -83,6 +83,9 @@ export const WithMenu: Story = {
   },
 }
 
+/** `chevronAt="after"`: the arrow 8px after the title, for a section of a side panel that reads as its title first. */
+export const ArrowAfterTheTitle: Story = { name: 'Arrow after the title', args: { chevronAt: 'after' } }
+
 /** `indent`: the heading look, its rows starting under its title, past the chevron — a folder in a sidebar. */
 export const Indented: Story = {
   args: { title: 'Group', indent: true },

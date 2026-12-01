@@ -42,6 +42,12 @@ export interface SelectOption {
   leading?: ReactNode
   /** Shown, greyed, and not pickable: a current value the select cannot offer (a status no listing names). */
   disabled?: boolean
+  /**
+   * Why it cannot be picked right now: shown, greyed and not pickable as `disabled` draws it, and it says why under
+   * the pointer and when the arrow keys reach it, as a `MenuItem`'s `disabledReason` does. A choice that is there
+   * but not yet open, rather than one that vanishes and leaves the reader wondering where it went.
+   */
+  disabledReason?: string
 }
 
 export interface SelectProps {
@@ -199,33 +205,44 @@ export function Select({ value, onChange, options, size = 'default', fill = 'fie
              * `gap-0.5`: 2px between the options, as between a menu's rows —
              * they touched, while every menu had moved to 2px (0.56.0). */}
             <ScrollArea focusable={false} viewportClassName="max-h-[min(288px,var(--available-height))]" contentClassName="flex flex-col gap-0.5 p-2">
-            {options.map((option) => (
-              <BaseSelect.Item
-                key={option.value}
-                value={option.value}
-                disabled={option.disabled}
-                /* The highlight is Base UI's `data-highlighted` — pointer and
-                   keyboard set the same attribute, so what the DOM says and
-                   what the row looks like cannot disagree. It used to be an
-                   index this component counted. */
-                /* A menu row, exactly (`menuItemClassName`): 36px floor, 8px
-                   in from a panel padded 8px, so the label lands 17px from the
-                   panel's edge — the same pixel as the old 4px + 12px. What
-                   Select adds is its own: the ✓ at the end, and the chosen
-                   row in medium weight. No fade on the highlight, as in every
-                   menu (Katerina, 2026-09-05). */
-                // A disabled option is a shut row, as a MenuItem with its reason: the arrow, no fill, its words and icon greyed.
-                className={cn(menuItemClassName({ size: 'default', shut: option.disabled }), 'justify-between data-[selected]:font-medium')}
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  {option.leading && <span className="flex shrink-0 items-center">{option.leading}</span>}
-                  <BaseSelect.ItemText className={cn('truncate text-body-2', option.disabled ? 'text-text-disabled' : 'text-text-primary')}>{option.label}</BaseSelect.ItemText>
-                </span>
-                <BaseSelect.ItemIndicator
-                  render={<IconCheck size={16} stroke={1.5} className="shrink-0 text-text-secondary" />}
-                />
-              </BaseSelect.Item>
-            ))}
+            {options.map((option) => {
+              // Shut with a reason, the row is the reason's trigger, as a MenuItem's is.
+              const shut = Boolean(option.disabled || option.disabledReason)
+              const item = (
+                <BaseSelect.Item
+                  key={option.value}
+                  value={option.value}
+                  disabled={shut}
+                  /* The highlight is Base UI's `data-highlighted` — pointer and
+                     keyboard set the same attribute, so what the DOM says and
+                     what the row looks like cannot disagree. It used to be an
+                     index this component counted. */
+                  /* A menu row, exactly (`menuItemClassName`): 36px floor, 8px
+                     in from a panel padded 8px, so the label lands 17px from the
+                     panel's edge — the same pixel as the old 4px + 12px. What
+                     Select adds is its own: the ✓ at the end, and the chosen
+                     row in medium weight. No fade on the highlight, as in every
+                     menu (Katerina, 2026-09-05). */
+                  // A disabled option is a shut row, as a MenuItem with its reason: the arrow, no fill, its words and icon greyed.
+                  className={cn(menuItemClassName({ size: 'default', shut }), 'justify-between data-[selected]:font-medium')}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    {option.leading && <span className="flex shrink-0 items-center">{option.leading}</span>}
+                    <BaseSelect.ItemText className={cn('truncate text-body-2', shut ? 'text-text-disabled' : 'text-text-primary')}>{option.label}</BaseSelect.ItemText>
+                  </span>
+                  <BaseSelect.ItemIndicator
+                    render={<IconCheck size={16} stroke={1.5} className="shrink-0 text-text-secondary" />}
+                  />
+                </BaseSelect.Item>
+              )
+              return option.disabledReason ? (
+                <TooltipTrigger key={option.value} label={option.disabledReason}>
+                  {item}
+                </TooltipTrigger>
+              ) : (
+                item
+              )
+            })}
             </ScrollArea>
           </BaseSelect.Popup>
         </BaseSelect.Positioner>

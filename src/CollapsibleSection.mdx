@@ -42,6 +42,13 @@ toggle, and the rows under it, sliding shut and open.
 
 <Canvas of={CollapsibleSectionStories.WithCount} />
 
+- `chevronAt="after"` puts the arrow 8px after the title (and after its
+  count), for a section of a side panel that reads as its title first. The
+  whole row is still the toggle. A tree's row and an indented heading keep
+  the arrow before the title, because their rows' line hangs from it.
+
+<Canvas of={CollapsibleSectionStories.ArrowAfterTheTitle} />
+
 - `actions` for add, sort, filter beside the title — SectionHeader's,
   revealed while the row is hovered or keyboard-focused.
 - `look="row"` when the section is a row among rows — a folder in a

@@ -2,11 +2,22 @@
 
 ## Unreleased
 
-From Ship's Journal (Katerina, 1 December): an opened entry's "No comments yet." stood 4px left of its title.
+From Ship's Journal (Katerina, 1 December): an opened entry's "No comments yet." stood 4px left of its title; a
+status that could not be chosen yet vanished from the picker with no word; and the side panel's History reads as its
+title first.
 
 **ConversationLayout, `lead`** (one column): the lead, and the empty line under it, now stand 16px in, the edge
 a panel's own words keep; the comments' cards keep the body's 12px. An app that gave its lead `px-1` to reach
 16px drops it. Nothing changes for a layout with no lead.
+
+**Select, an option's `disabledReason`; LinkPickers passes it on** (`PickerOption.disabledReason`): the option stays in
+the list, shut and greyed as `disabled` draws it, and says why under the pointer and when the arrow keys reach it, as a
+shut `MenuItem` does. A choice that is there but not open yet, rather than one that disappears. Nothing changes for an
+option that passes none.
+
+**CollapsibleSection and SectionHeader, `chevronAt`**: `before` the title (default, unchanged) or 8px `after` it and
+its count, for a section of a side panel that reads as its title first. After, an `icon` stays at rest before the
+title and never turns into the arrow. The whole row is still the toggle.
 
 ## 0.131.0 — 2026-12-01
 

@@ -22,6 +22,10 @@ The small parts the link widgets are built from: the pickers, the conversation c
 - With `disabledReason` (an archived file) the pickers stay where they are, shut, and say why on hover, as every disabled field does.
 
 <Canvas of={LinkPartsStories.PickersDisabled} />
+
+- An option's own `disabledReason` keeps that one choice in the list, shut, saying why on hover: a choice that is there but not open yet, rather than one that vanishes.
+
+<Canvas of={LinkPartsStories.PickersAChoiceWithAReason} />
 <Canvas of={LinkPartsStories.Unassigned} />
 <Canvas of={LinkPartsStories.Conversation} />
 <Canvas of={LinkPartsStories.Marks} />

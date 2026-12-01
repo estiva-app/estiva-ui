@@ -62,6 +62,8 @@ import { IconPlus } from '@tabler/icons-react'
 <SectionHeader title="Sections" actions={[{ icon: <IconPlus size={16} stroke={1.5} />, tooltip: 'Add', onClick: add }]} />
 ```
 
+- `chevronAt="after"` puts the arrow 8px after the title instead of before
+  it — CollapsibleSection's `chevronAt`, which is where to set it.
 - `chevron`, `isExpanded` and `onToggle` are CollapsibleSection's to set
   (one component folds, and it is that one). With
   them, the title is a button that fills the row up to the actions — the

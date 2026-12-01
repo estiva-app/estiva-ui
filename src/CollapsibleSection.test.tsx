@@ -159,6 +159,27 @@ describe('CollapsibleSection, its header', () => {
     expect(screen.getByRole('button', { name: 'More options for Section' })).not.toBeNull()
   })
 
+  it('draws the arrow before the words by default, and after them with chevronAt="after", inside the toggle either way', () => {
+    const { unmount } = render(<CollapsibleSection title="Section">{rows}</CollapsibleSection>)
+    const before = title().querySelector('svg')!
+    expect(before.compareDocumentPosition(screen.getByText('Section')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    unmount()
+    render(<CollapsibleSection title="Section" chevronAt="after">{rows}</CollapsibleSection>)
+    const after = title().querySelector('svg')!
+    expect(after.compareDocumentPosition(screen.getByText('Section')) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+  })
+
+  it('with chevronAt="after" an icon stays before the words, and the arrow is its own, after them', () => {
+    render(
+      <CollapsibleSection title="Section" chevronAt="after" icon={<span data-testid="icon" />}>
+        {rows}
+      </CollapsibleSection>,
+    )
+    const words = screen.getByText('Section')
+    expect(screen.getByTestId('icon').compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(title().querySelector('svg')!.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+  })
+
   it('passes icon on: it is drawn inside the title’s toggle, before the words', () => {
     render(<CollapsibleSection title="Section" icon={<span data-testid="icon" />}>{rows}</CollapsibleSection>)
     const icon = screen.getByTestId('icon')

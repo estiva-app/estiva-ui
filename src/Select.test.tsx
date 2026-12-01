@@ -73,6 +73,42 @@ describe('Select', () => {
     expect(onChange).toHaveBeenCalledWith('done')
   })
 
+  describe('an option with a reason: shown, shut, saying why (a MenuItem’s disabledReason)', () => {
+    const WITH_REASON = [...STATUSES, { value: 'replaced', label: 'Replaced', disabledReason: 'Nothing else to name yet.' }]
+
+    it('is shown, shut: picking it changes nothing; another one can be picked', async () => {
+      const user = userEvent.setup()
+      const onChange = vi.fn()
+      render(<Select value="todo" onChange={onChange} options={WITH_REASON} ariaLabel="Status" />)
+      await user.click(screen.getByRole('combobox', { name: 'Status' }))
+      const shut = await screen.findByRole('option', { name: /Replaced/ })
+      expect(shut.getAttribute('aria-disabled')).toBe('true')
+      await user.click(shut)
+      expect(onChange).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('option', { name: 'Done' }))
+      expect(onChange).toHaveBeenCalledWith('done')
+    })
+
+    it('says why under the pointer', async () => {
+      const user = userEvent.setup()
+      render(<Select value="todo" onChange={vi.fn()} options={WITH_REASON} ariaLabel="Status" />)
+      await user.click(screen.getByRole('combobox', { name: 'Status' }))
+      await user.hover(await screen.findByRole('option', { name: /Replaced/ }))
+      expect((await screen.findByRole('tooltip')).textContent).toBe('Nothing else to name yet.')
+    })
+
+    it('stays where the arrow keys go, so the keyboard reaches the reason too', async () => {
+      const user = userEvent.setup()
+      render(<Select value="done" onChange={vi.fn()} options={WITH_REASON} ariaLabel="Status" />)
+      screen.getByRole('combobox', { name: 'Status' }).focus()
+      await user.keyboard('{ArrowDown}')
+      await focusedList()
+      await user.keyboard('{ArrowDown}')
+      await waitFor(() => expect(document.activeElement?.textContent).toContain('Replaced'))
+      expect((await screen.findByRole('tooltip')).textContent).toBe('Nothing else to name yet.')
+    })
+  })
+
   it('disabledReason: held shut, reachable by Tab, and it says why', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()

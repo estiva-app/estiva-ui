@@ -1919,6 +1919,12 @@
           "note": "`heading` (default): the title is a section heading."
         },
         {
+          "name": "chevronAt",
+          "takes": "before | after",
+          "required": false,
+          "note": "Where the arrow sits: `before` the title (default), or 8px `after` it, for a section of a side panel that reads as its title first (Katerina, 1 December: Ship's History) — `SectionHeader`'s."
+        },
+        {
           "name": "indent",
           "takes": "true/false",
           "required": false,
@@ -1956,6 +1962,13 @@
           "values": [
             "heading",
             "row"
+          ]
+        },
+        {
+          "prop": "chevronAt",
+          "values": [
+            "before",
+            "after"
           ]
         }
       ],
@@ -10855,6 +10868,12 @@
           "note": "Collapsible: draws the chevron and makes the title a button that toggles."
         },
         {
+          "name": "chevronAt",
+          "takes": "before | after",
+          "required": false,
+          "note": "Where the chevron sits: `before` the title (default), where a tree's rows hang their line from it, or 8px `after` it, for a section heading in a side panel that reads as its title first (Katerina, 1 December: Ship's History)."
+        },
+        {
           "name": "icon",
           "takes": "anything",
           "required": false,
@@ -10934,6 +10953,13 @@
         }
       ],
       "variants": [
+        {
+          "prop": "chevronAt",
+          "values": [
+            "before",
+            "after"
+          ]
+        },
         {
           "prop": "showActions",
           "values": [
