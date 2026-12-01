@@ -104,15 +104,20 @@ interface ListProps {
   change?: (id: string, next: string | undefined, reply?: boolean) => void
   /** How many times a thread has opened: its box takes the caret each time. */
   caret: number
+  /** The empty line on the 16px edge of a `lead` above it, not the cards' 12px (Katerina, 1 December). */
+  inset?: boolean
 }
 
 /** An item's thread as it is drawn: the app's element, or what its function draws, asked only while it is open. */
 const threadOf = (item: ConversationItem | undefined): ReactNode => (typeof item?.thread === 'function' ? item.thread() : item?.thread)
 
 /** The list's own room: placeholders, the empty line, or the comments 8px apart. */
-function List({ items, open, under, above, loading, empty, change, caret }: ListProps) {
+function List({ items, open, under, above, loading, empty, change, caret, inset = false }: ListProps) {
   if (loading) return <SkeletonConversation />
-  if (items.length === 0) return typeof empty === 'string' ? <EmptyState scope="section" message={empty} /> : <>{empty}</>
+  if (items.length === 0) {
+    const line = typeof empty === 'string' ? <EmptyState scope="section" message={empty} /> : <>{empty}</>
+    return inset ? <div className="px-1">{line}</div> : line
+  }
   // How each card opens its thread: only one that has a thread, and only when the app keeps `open`.
   const stateOf = (item: ConversationItem): ConversationItemState | null =>
     change && item.thread
@@ -418,13 +423,16 @@ export function ConversationLayout({
     },
   }))
   if (threads === 'under') {
+    const hasLead = lead != null && lead !== false
     return (
       // The body at least the column's height: the comments start at its top, and the note under them (`below`) is pushed
       // to its foot, so with few comments it sits on the box, as a short conversation's last line does in Peek's two
       // columns (Katerina, 2 November); with many it comes after them, and scrolls with them.
       <Panel className={cn('w-[384px] flex-none', className)} title={title} actions={actions} bodyRef={setBody} bodyClassName="flex min-h-full flex-col gap-2 p-3" footer={box && <div className="p-3">{box}</div>}>
-        {lead}
-        <List items={items} open={open} under above={above} loading={loading} empty={empty} change={change} caret={caret} />
+        {/* The lead, and the empty line under it, 4px further in than the body's 12px: on the 16px edge a panel's own
+            words keep (Peek's Thread and Overview), while the comments' cards keep the 12px (Katerina, 1 December). */}
+        {hasLead && <div className="px-1">{lead}</div>}
+        <List items={items} open={open} under above={above} loading={loading} empty={empty} change={change} caret={caret} inset={hasLead} />
         {!loading && below != null && below !== false && below !== '' && <div className="mt-auto flex flex-col gap-2">{below}</div>}
       </Panel>
     )

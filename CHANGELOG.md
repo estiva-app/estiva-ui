@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+From Ship's Journal (Katerina, 1 December): an opened entry's "No comments yet." stood 4px left of its title.
+
+**ConversationLayout, `lead`** (one column): the lead, and the empty line under it, now stand 16px in, the edge
+a panel's own words keep; the comments' cards keep the body's 12px. An app that gave its lead `px-1` to reach
+16px drops it. Nothing changes for a layout with no lead.
+
 ## 0.131.0 — 2026-12-01
 
 From Ship's Journal (Katerina, 1 December): the Journal's word as a small chip, and an opened entry that scrolls

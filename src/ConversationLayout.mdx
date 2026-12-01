@@ -29,7 +29,7 @@ Where a conversation's cards sit: two columns, or one 384px column beside the pa
 
 <Canvas of={Stories.Apart} />
 
-- With one column, `lead` stands at the top of the body, before the comments however many there are, none or still being read: what they are about, when the column is that thing's own panel (an opened Journal entry). It scrolls with them; the box stays at the foot. Give the column its `title` and `actions` too.
+- With one column, `lead` stands at the top of the body, before the comments however many there are, none or still being read: what they are about, when the column is that thing's own panel (an opened Journal entry). It scrolls with them; the box stays at the foot. The lead, and the empty line under it, stand 16px in, the edge a panel's own words keep; the comments' cards keep the body's 12px. So the lead brings no side padding of its own. Give the column its `title` and `actions` too.
 - With one column too, `below` is under the comments, after the groups: a **ReactionHorizon**, or the app's own note. It stands at the column's foot, so with few comments it sits on the box, as a short conversation's last line does with two columns; with many it comes after them and scrolls with them. The comments still start at the top. Not while the comments are read.
 
 <Canvas of={Stories.OneColumnBelow} />
