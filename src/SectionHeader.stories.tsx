@@ -23,6 +23,12 @@ export const Folding: Story = {
   args: { chevron: true, isExpanded: true, onToggle: () => {} },
 }
 
+/** `chevronAt="after"`: the arrow 8px after the title, for a section of a side panel that reads as its title first. CollapsibleSection's `chevronAt` draws this. */
+export const FoldingArrowAfter: Story = {
+  name: 'Folding, arrow after',
+  args: { chevron: true, chevronAt: 'after', isExpanded: false, onToggle: () => {} },
+}
+
 /** Actions beside the title, in the order given — revealed on hover or focus. */
 export const WithActions: Story = {
   args: {

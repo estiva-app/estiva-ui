@@ -54,6 +54,8 @@ export interface PickerOption {
    * it (Miky, 30 Oct, EAC-2).
    */
   disabled?: boolean
+  /** Shown, greyed and not offered, saying why on hover: a choice that is there but not open yet (`Select`'s). */
+  disabledReason?: string
 }
 
 /**

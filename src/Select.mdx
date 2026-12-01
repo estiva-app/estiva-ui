@@ -68,6 +68,13 @@ import { Select } from '@estiva-app/ui'
   showing the reason on hover and on keyboard focus — as `Button` does. Plain
   `disabled` is a native disabled control: Tab skips it, so it cannot say why.
   Given both, the reason wins, as on `Button`.
+- **An option's own `disabledReason`** keeps that one choice in the list,
+  shut and greyed, saying why under the pointer and when the arrow keys reach
+  it, as a shut `MenuItem` does: a choice that is there but not open yet,
+  rather than one that vanishes and leaves the reader wondering where it went.
+
+<Canvas of={SelectStories.AnOptionWithAReason} />
+
 - **The trigger is a `combobox`, not a `button`.** That is the ARIA pattern
   for this control and Base UI's doing; a test looking for it by role has
   to ask for `combobox`.

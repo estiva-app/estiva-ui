@@ -193,7 +193,7 @@ export function LinkPickers({ status, owner, ownerLabel = 'Owner', readOnly = fa
             onChange={(value) => status.onChange?.(value)}
             ariaLabel="Status"
             disabledReason={disabledReason}
-            options={status.options.map((option) => ({ value: option.value, label: option.label, leading: option.colour && <StatusIcon colour={option.colour} />, ...(option.disabled ? { disabled: true } : {}) }))}
+            options={status.options.map((option) => ({ value: option.value, label: option.label, leading: option.colour && <StatusIcon colour={option.colour} />, ...(option.disabled ? { disabled: true } : {}), ...(option.disabledReason ? { disabledReason: option.disabledReason } : {}) }))}
           />
         ))}
       {owner &&

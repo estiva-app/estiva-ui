@@ -42,6 +42,16 @@ export const PickersDisabled: Story = {
   },
 }
 
+/** One status there but not open yet (`disabledReason` on its option): shut in the list, saying why on hover. */
+export const PickersAChoiceWithAReason: Story = {
+  name: 'Pickers, a choice with a reason',
+  render: () => {
+    const [status, setStatus] = useState('doing')
+    const options = STATUS_OPTIONS.map((option) => (option.value === 'done' ? { ...option, disabledReason: 'Finish every step first.' } : option))
+    return <LinkPickers status={{ value: status, options, onChange: setStatus }} />
+  },
+}
+
 /** Nobody owns it yet, read only. */
 export const NoOwner: Story = {
   args: { status: { value: 'todo', options: STATUS_OPTIONS }, owner: { value: undefined, options: PEOPLE } },

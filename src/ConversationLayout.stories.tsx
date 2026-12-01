@@ -425,7 +425,7 @@ export const OneColumnLead: Story = {
           items={[]}
           title="Decision"
           lead={
-            <div className="flex flex-col gap-1 px-1 pt-1 pb-3">
+            <div className="flex flex-col gap-1 pt-1 pb-3">
               <span className="text-body-2-strong text-text-primary">Every app reads a Blocker</span>
               <span className="text-caption text-text-muted">Decided by Mara · 2h ago</span>
             </div>

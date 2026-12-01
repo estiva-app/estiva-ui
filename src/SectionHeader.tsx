@@ -61,6 +61,12 @@ export interface SectionHeaderProps {
   /** Collapsible: draws the chevron and makes the title a button that toggles. */
   chevron?: boolean
   /**
+   * Where the chevron sits: `before` the title (default), where a tree's rows hang their line from it, or 8px `after`
+   * it, for a section heading in a side panel that reads as its title first (Katerina, 1 December: Ship's History).
+   * After, an `icon` stays at rest beside the title and never turns into the arrow.
+   */
+  chevronAt?: 'before' | 'after'
+  /**
    * 16px, stroke 1.5, before the title — a folder's (Katerina, 5 October:
    * Peek's Folders, the standard heading with a folder icon). With `chevron`
    * the icon is what shows at rest and the arrow takes its place under the
@@ -122,7 +128,7 @@ export interface SectionHeaderProps {
   className?: string
 }
 
-export function SectionHeader({ title, chevron = false, icon, isExpanded = true, onToggle, trailing, count, actions, menu, menuLabel, showActions = 'hover', hover = 'fill', look = 'heading', render, className }: SectionHeaderProps) {
+export function SectionHeader({ title, chevron = false, chevronAt = 'before', icon, isExpanded = true, onToggle, trailing, count, actions, menu, menuLabel, showActions = 'hover', hover = 'fill', look = 'heading', render, className }: SectionHeaderProps) {
   const row = look === 'row'
   const namesAThing = useContext(FoldNamesAThing)
   /*
@@ -133,6 +139,8 @@ export function SectionHeader({ title, chevron = false, icon, isExpanded = true,
     fills the icon's place exactly.
   */
   const acts = (actions && actions.length > 0) || menu != null
+  const arrowBefore = chevron && chevronAt === 'before'
+  const arrowAfter = chevron && chevronAt === 'after'
   /*
     A dot sits in the place of the last button and steps aside while the
     buttons show — the rows' dot and ⋮ share a place the same way (Katerina,
@@ -174,8 +182,8 @@ export function SectionHeader({ title, chevron = false, icon, isExpanded = true,
         <>
           {icon != null ? (
             <span className="relative flex size-4 shrink-0 items-center justify-center text-text-secondary">
-              <span className={cn('flex', chevron && 'transition-opacity group-hover:opacity-0 group-has-[:focus-visible]:opacity-0')}>{icon}</span>
-              {chevron && (
+              <span className={cn('flex', arrowBefore && 'transition-opacity group-hover:opacity-0 group-has-[:focus-visible]:opacity-0')}>{icon}</span>
+              {arrowBefore && (
                 <IconChevronRight
                   size={16}
                   stroke={1.5}
@@ -184,7 +192,7 @@ export function SectionHeader({ title, chevron = false, icon, isExpanded = true,
               )}
             </span>
           ) : (
-            chevron && (
+            arrowBefore && (
               <IconChevronRight
                 size={16}
                 stroke={1.5}
@@ -196,7 +204,8 @@ export function SectionHeader({ title, chevron = false, icon, isExpanded = true,
             <span className="min-w-0 truncate text-caption text-text-muted">{title}</span>
           ) : row ? (
             // A row's words: NavItem's size and colour, brightening under the pointer with the row.
-            <span className="min-w-0 flex-1 truncate text-body-2">{title}</span>
+            // With the arrow after it, the title is as wide as its words, so the arrow follows them.
+            <span className={cn('min-w-0 truncate text-body-2', !arrowAfter && 'flex-1')}>{title}</span>
           ) : (
             // One line, as the other looks and a NavItem's label: a Folder named by its id ran onto two (Katerina, 3 November).
             // A tree's folding group names a thing (Leaf, 2 October); a page's fold is a section, as the headings beside it (23 November).
@@ -206,6 +215,14 @@ export function SectionHeader({ title, chevron = false, icon, isExpanded = true,
           )}
           {/* 8px after the title with the 4px gap, in a row's count style. */}
           {count != null && <span className={cn('ml-1 shrink-0', COUNT_TEXT_CLASSES)}>{count}</span>}
+          {/* After the words that name it, the title's and its count's: the row's 8px gap before it. */}
+          {arrowAfter && (
+            <IconChevronRight
+              size={16}
+              stroke={1.5}
+              className={cn('shrink-0 transition-transform duration-150', !row && 'text-text-secondary', isExpanded && 'rotate-90')}
+            />
+          )}
         </>
       ),
     },
