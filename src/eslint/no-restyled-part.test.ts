@@ -157,7 +157,7 @@ tester.run('no-restyled-part', noRestyledPart, {
       name: 'a namespace import',
       filename: app,
       code: "import * as UI from '@estiva-app/ui'\nexport function Probe() {\n  return <UI.Chip className=\"text-h2\" label=\"x\" />\n}\n",
-      errors: [{ message: restyled('`text-h2`', '`Chip`', ' Use its `type`.') }],
+      errors: [{ message: restyled('`text-h2`', '`Chip`', ' Use its `type` or `size`.') }],
     },
     {
       name: 'a re-export through an app file, by the @/ alias',

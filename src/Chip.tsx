@@ -15,9 +15,16 @@ import { CHIP_TEXT_CLASSES } from './looks'
  * now, so a token size survives beside a colour and the note is retired.
  */
 export type ChipType = 'neutral' | 'brand' | 'info' | 'warning' | 'success' | 'error'
+export type ChipSize = 'default' | 'small'
 
 export interface ChipProps {
   type?: ChipType
+  /**
+   * `small`: 16px, for a word beside a name in a dense row (a Journal entry's word, a highlight's kind). The label in
+   * the body font in every theme, no outline or glow, room for a 10px icon (Katerina, 1 December, from the Ship
+   * prototype's small chip).
+   */
+  size?: ChipSize
   label?: string
   leadingIcon?: ReactNode
   trailingIcon?: ReactNode
@@ -41,12 +48,28 @@ const typeStyles: Record<ChipType, string> = {
   error: 'bg-error-muted text-error-default signal:border signal:border-error-outline',
 }
 
-export function Chip({ type = 'neutral', label, leadingIcon, trailingIcon, href, onClick, className }: ChipProps) {
+/** The small size's tints: the same muted tints and type colours, without the outline and glow Signal gives the 20px chip; a neutral word in the secondary text. */
+const smallTypeStyles: Record<ChipType, string> = {
+  neutral: 'bg-bg-inset text-text-secondary',
+  brand: 'bg-accent-muted text-accent-text',
+  info: 'bg-info-muted text-info-default',
+  warning: 'bg-warning-muted text-warning-default',
+  success: 'bg-success-muted text-success-default',
+  error: 'bg-error-muted text-error-default',
+}
+
+export function Chip({ type = 'neutral', size = 'default', label, leadingIcon, trailingIcon, href, onClick, className }: ChipProps) {
   const inApp = useInAppClick(href, onClick)
-  const classes = cn('inline-flex min-w-0 items-center justify-center gap-1.5 rounded-full max-h-[20px] px-2 py-1', typeStyles[type], className)
+  const small = size === 'small'
+  const classes = cn(
+    small ? 'inline-flex h-4 min-w-0 items-center justify-center gap-1 rounded-full px-1.5' : 'inline-flex min-w-0 items-center justify-center gap-1.5 rounded-full max-h-[20px] px-2 py-1',
+    small ? smallTypeStyles[type] : typeStyles[type],
+    className,
+  )
+  const slot = small ? 'flex size-2.5 shrink-0 items-center justify-center' : 'flex size-3 shrink-0 items-center justify-center'
   const inside = (
     <>
-      {leadingIcon && <span className="flex size-3 shrink-0 items-center justify-center">{leadingIcon}</span>}
+      {leadingIcon && <span className={slot}>{leadingIcon}</span>}
       {label && (
         // A chip given a `max-w-*` cuts a long label with an ellipsis instead
         // of growing past it — Ship's project chip on an issue row
@@ -56,9 +79,9 @@ export function Chip({ type = 'neutral', label, leadingIcon, trailingIcon, href,
         // the screenshot diff caught every descender cut off. `clip` is the
         // one overflow that leaves the other axis visible. A chip with no cap
         // draws exactly as before.
-        <span className={cn('min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap signal:tracking-wide', CHIP_TEXT_CLASSES)}>{label}</span>
+        <span className={cn('min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap', small ? 'text-chip leading-none' : cn('signal:tracking-wide', CHIP_TEXT_CLASSES))}>{label}</span>
       )}
-      {trailingIcon && <span className="flex size-3 shrink-0 items-center justify-center">{trailingIcon}</span>}
+      {trailingIcon && <span className={slot}>{trailingIcon}</span>}
     </>
   )
   // `relative` lifts a linked chip above a covering link that comes before it.

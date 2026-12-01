@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { IconArrowUp, IconMessage2 } from '@tabler/icons-react'
+import { IconArrowUp, IconGavel, IconMessage2, IconNews } from '@tabler/icons-react'
 import { Chip } from './Chip'
 
 const meta = {
@@ -12,6 +12,7 @@ const meta = {
   args: { type: 'neutral', label: 'Label' },
   argTypes: {
     type: { control: 'inline-radio', options: ['neutral', 'brand', 'info', 'warning', 'success', 'error'] },
+    size: { control: 'inline-radio', options: ['default', 'small'] },
     leadingIcon: { control: false },
     trailingIcon: { control: false },
   },
@@ -38,6 +39,28 @@ export const AllTypes: Story = {
       {(['neutral', 'brand', 'info', 'warning', 'success', 'error'] as const).map((type) => (
         <Chip key={type} type={type} label={type} />
       ))}
+    </div>
+  ),
+}
+
+/** Small, 16px: a word beside a name in a dense row, with a 10px icon. The label keeps the body font in every theme. */
+export const Small: Story = { args: { type: 'info', size: 'small', label: 'Decision', leadingIcon: <IconGavel size={10} stroke={2} /> } }
+
+/** Small in every type, beside the default size. */
+export const SmallAllTypes: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        {(['neutral', 'brand', 'info', 'warning', 'success', 'error'] as const).map((type) => (
+          <Chip key={type} type={type} size="small" label={type} leadingIcon={<IconNews size={10} stroke={2} />} />
+        ))}
+      </div>
+      <div className="flex items-center gap-2">
+        {(['neutral', 'brand', 'info', 'warning', 'success', 'error'] as const).map((type) => (
+          <Chip key={type} type={type} label={type} />
+        ))}
+      </div>
     </div>
   ),
 }

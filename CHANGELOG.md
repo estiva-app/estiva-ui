@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.131.0 — 2026-12-01
+
+From Ship's Journal (Katerina, 1 December): the Journal's word as a small chip, and an opened entry that scrolls
+with its comments over a box that stays at the foot.
+
+**Chip, `size="small"`**: 16px, for a word beside a name in a dense row (a Journal entry's word, a highlight's
+kind). The same muted tints and type colours, without the outline and glow Signal gives the 20px chip; a neutral
+one in the secondary text; the label in the body font in every theme; a 10px icon slot. The default size is
+unchanged.
+
+**ConversationLayout, `lead`** (one column): drawn at the top of the column's body, before the comments however many
+there are, none or still being read: what the comments are about, when the column is that thing's own panel (an
+opened Journal entry: its title, its fields). It scrolls with the comments; the box stays at the foot. With its
+`title` and `actions`, the column is the whole panel. Nothing changes for a layout that passes none.
+
 ## 0.130.0 — 2026-12-01
 
 From Ship's Projects (Katerina, 1 December: "show the team as a chip next to the project title so it won't go to a

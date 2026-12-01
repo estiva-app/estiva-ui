@@ -37,6 +37,11 @@ import { Chip } from '@estiva-app/ui'
 - `leadingIcon` / `trailingIcon` take a 12px icon; the slots centre it, so
   it never rides the text baseline.
 - A count alone works too — `label="3"`, no icon.
+- `size="small"` is 16px, for a word beside a name in a dense row (a Journal
+  entry's word): give it a 10px icon. Its label keeps the body font in every
+  theme, with no outline or glow.
+
+<Canvas of={ChipStories.SmallAllTypes} />
 - `href` makes the chip a link to the thing it names: a real anchor with the
   chip's round shape, so the keyboard ring is round too. It changes page as
   **Link** does. Inside a row whose **Link** has `cover`, it

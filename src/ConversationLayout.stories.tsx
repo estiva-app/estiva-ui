@@ -412,6 +412,31 @@ export const Empty: Story = {
   ),
 }
 
+/** One column as a thing's own panel: `lead` is the thing (an opened entry) above its comments, even with none; it scrolls with them, the box stays at the foot. */
+export const OneColumnLead: Story = {
+  render: () => (
+    <>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Page />
+      </div>
+      <div className="flex border-l border-border-subtle">
+        <ConversationLayout
+          threads="under"
+          items={[]}
+          title="Decision"
+          lead={
+            <div className="flex flex-col gap-1 px-1 pt-1 pb-3">
+              <span className="text-body-2-strong text-text-primary">Every app reads a Blocker</span>
+              <span className="text-caption text-text-muted">Decided by Mara · 2h ago</span>
+            </div>
+          }
+          box={<WriteBox label="Comment" />}
+        />
+      </div>
+    </>
+  ),
+}
+
 /** Still reading the comments. */
 export const Loading: Story = {
   render: () => <ConversationLayout threads="beside" items={[]} loading box={<WriteBox label="Comment" />} />,
