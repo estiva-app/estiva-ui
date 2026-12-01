@@ -123,6 +123,15 @@ gave no address to open it at).
 
 <Canvas of={ListTableStories.OpensInANewTab} />
 
+### A chip after the name
+
+`after` puts one small part right after the name, 8px from it, on the name's
+line, as `PageHeader`'s `after` does in a page's bar: a **TeamChip** naming
+the team the row's thing is in, on a list that mixes teams. The name is cut
+short before the chip is. The row's link then names the row alone, and a chip
+with an `href` stays its own link, above the row's: a click on it opens its
+page, a click anywhere else opens the row's.
+
 ### Rows under a row
 
 Give a row `children`, more `ListTableRow`s, and they fold under it in the
@@ -145,6 +154,7 @@ columns.
 | Makes the whole row the link, its end above it | a covering link and `relative` by hand |
 | Gives the name the room on the left and puts the facts together on the right, 24px apart | a width of your own on the name, a gap by hand |
 | Folds a row's rows under it, its icon turning into the arrow, in the same columns | a nested list, an arrow or an indent by hand |
+| Puts a chip on the name's line, its own link above the row's | a chip beside the name by hand, or a link inside a link |
 | Opens another app's row in a new tab, safely | `target` and `rel` by hand |
 
 ## Props

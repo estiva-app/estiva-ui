@@ -31,6 +31,8 @@ export interface ItemListRow {
   external?: boolean
   /** Under the name, one line: what it is about, what it is in, or what type it is. */
   description?: string
+  /** Right after the name, on its line: one small part, as a `TeamChip` naming the team a row's thing is in. */
+  after?: ReactNode
   /** Its status in words, its shape before them. */
   status?: LinkedStatus | null
   /** One face (`person`), or the people in a place as the members pill (`members`: up to three faces and how many). */
@@ -101,6 +103,7 @@ export function ItemList({ 'aria-label': label, rows }: { 'aria-label': string; 
       {...(row.href ? { href: row.href, external: !!row.external } : {})}
       label={row.label}
       {...(row.description ? { description: row.description } : {})}
+      {...(row.after != null ? { after: row.after } : {})}
       icon={row.icon}
       {...(row.onClick ? { onClick: row.onClick } : {})}
       cells={[

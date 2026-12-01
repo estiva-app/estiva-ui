@@ -59,6 +59,12 @@ export interface ListTableRowProps {
   label: string
   /** Under the name, one line, cut short: what it is about. */
   description?: string
+  /**
+   * Right after the name, 8px from it, on the name's line and never cut short: one small part, as `PageHeader`'s
+   * `after` — a `Chip` naming what the row's thing is in (`TeamChip`). The name gives way first. A chip with an `href`
+   * stays its own link, above the row's.
+   */
+  after?: ReactNode
   /** 16px, before the name: its kind. */
   icon?: ReactNode
   /**
@@ -176,7 +182,7 @@ export function ListTable({ 'aria-label': label, nameLabel = 'Name', columns, en
 }
 
 /** One row of a `ListTable`: the whole row leads to its thing; its end stays its own control; rows may fold under it. */
-export function ListTableRow({ href, label, description, icon, cells, end, onClick, external = false, children, defaultOpen = false, open: openProp, onOpenChange, ...rest }: ListTableRowProps) {
+export function ListTableRow({ href, label, description, after, icon, cells, end, onClick, external = false, children, defaultOpen = false, open: openProp, onOpenChange, ...rest }: ListTableRowProps) {
   const table = useContext(ListTableContext)
   const [openState, setOpenState] = useState(defaultOpen)
   const panelId = useId()
@@ -198,7 +204,26 @@ export function ListTableRow({ href, label, description, icon, cells, end, onCli
           <span className={cn('flex min-w-4 shrink-0 items-center text-text-secondary', hasRows && 'transition-opacity group-hover/row:opacity-0 group-has-[:focus-visible]/row:opacity-0')}>{icon}</span>
         )}
         {/* 2px between the name and its line, as every two-line row in the kit (LinkCard, LinkRow, PartCard, a tall MenuItem); they touched (Katerina, 16 November). */}
-        {href !== undefined ? (
+        {after != null ? (
+          // The name's line holds the name and what comes after it, so the link is the name alone: the part after it
+          // comes after the covering link in the page, which keeps a chip with an `href` clickable above the row's.
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex min-w-0 items-center gap-2">
+              {href !== undefined ? (
+                // The name's type on the box around the link: a part is placed from outside, never restyled.
+                <span className="flex min-w-0 text-body-2 font-medium text-text-primary">
+                  <Link href={href} variant="plain" cover external={external} truncate className="min-w-0" {...(onClick ? { onClick } : {})}>
+                    {label}
+                  </Link>
+                </span>
+              ) : (
+                <span className="min-w-0 truncate text-body-2 font-medium text-text-primary">{label}</span>
+              )}
+              <span className="flex shrink-0 items-center gap-2">{after}</span>
+            </span>
+            {description && <span className="truncate text-caption text-text-secondary">{description}</span>}
+          </span>
+        ) : href !== undefined ? (
           <Link href={href} variant="plain" cover external={external} className="flex min-w-0 flex-1 flex-col gap-0.5" {...(onClick ? { onClick } : {})}>
             <span className="truncate text-body-2 font-medium text-text-primary">{label}</span>
             {description && <span className="truncate text-caption text-text-secondary">{description}</span>}

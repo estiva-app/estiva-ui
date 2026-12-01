@@ -4,7 +4,7 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.129.0",
+    "packageVersion": "0.130.0",
     "exports": 264,
     "typeExports": 280,
     "files": null
@@ -7104,6 +7104,12 @@
           "takes": "text",
           "required": false,
           "note": "Under the name, one line, cut short: what it is about."
+        },
+        {
+          "name": "after",
+          "takes": "anything",
+          "required": false,
+          "note": "Right after the name, 8px from it, on the name's line and never cut short: one small part, as `PageHeader`'s `after` — a `Chip` naming what the row's thing is in (`TeamChip`)."
         },
         {
           "name": "icon",
