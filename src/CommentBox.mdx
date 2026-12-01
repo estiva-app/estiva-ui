@@ -88,6 +88,10 @@ const draft = composerDraft(createDraftStore(localStorage), draftKeys.thread(roo
 - **`top` and `titled` may come and go**, as an app keeps its box to one line until it is used: the words keep their place and the caret stays in them, and a titled box emptied and no longer titled is one line again.
 
 ```tsx
+import { useState } from 'react'
+import { Tabs } from '@estiva-app/ui'
+import { CommentBox } from '@estiva-app/ui/editor'
+
 const [kind, setKind] = useState('one')
 
 <CommentBox
