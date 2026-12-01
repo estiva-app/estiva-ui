@@ -16,6 +16,7 @@ import { ITEM, ITEM_NO_SUMMARY, ready } from './linked.examples'
 import { PartCard } from './PartCard'
 import { QuotedLine } from './QuotedLine'
 import { RichText } from './RichText'
+import { Tabs } from './Tabs'
 
 /**
  * The one box every app writes in. Every story is live: write, open a list,
@@ -165,6 +166,29 @@ const pickAFile = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
 
 /** Nothing written. */
 export const Empty: Story = { render: () => <Live /> }
+
+const KINDS = [
+  { id: 'one', label: 'Option one' },
+  { id: 'two', label: 'Option two' },
+]
+
+/** The box with small Tabs in its top row, as an app keeps them: the one picked is the app's state. */
+function TopRowBox(props: Partial<CommentBoxProps>) {
+  const [kind, setKind] = useState('one')
+  return <Live top={<Tabs tabs={KINDS} active={kind} onChange={setKind} size="small" />} {...props} />
+}
+
+/** A row at the top, inside the box, 12px over the words: small Tabs choosing what is written. */
+export const WithATopRow: Story = { render: () => <TopRowBox /> }
+
+/** Send in words, in place of the arrow: for a box whose words land under it, not up in a thread above it. */
+export const SendInWords: Story = { name: 'Send in words', render: () => <Live sendLabel="Post" /> }
+
+/**
+ * The first line is a title and the rest its text: the first line in a title's weight, each empty line saying what it
+ * is for, and the second line there to click. With a top row and Send in words, as a box that writes a titled entry has them.
+ */
+export const Titled: Story = { render: () => <TopRowBox titled={{ title: 'Title', text: 'Add details (optional)' }} sendLabel="Post" /> }
 
 /** Words half written. Close the box and open it again: they are still there. */
 export const WithADraft: Story = { render: () => <Live start={DRAFT} /> }

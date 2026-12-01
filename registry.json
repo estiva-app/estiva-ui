@@ -4,9 +4,9 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.128.1",
+    "packageVersion": "0.129.0",
     "exports": 264,
-    "typeExports": 279,
+    "typeExports": 280,
     "files": null
   },
   "storybook": {
@@ -2519,6 +2519,24 @@
           "note": "Called with the box's editor once it is drawn, and with `null` as it goes: an app's launcher inserts into the box last used."
         },
         {
+          "name": "top",
+          "takes": "anything",
+          "required": false,
+          "note": "A row inside the box, 12px over the words: small `Tabs` choosing what is written."
+        },
+        {
+          "name": "sendLabel",
+          "takes": "text",
+          "required": false,
+          "note": "Send in words (\"Post\") in place of the arrow, for a box whose words land under it, not up in a thread above it."
+        },
+        {
+          "name": "titled",
+          "takes": "BoxTitled",
+          "required": false,
+          "note": "The first line is a title, the rest its text (`BoxTitled`): `placeholder` is then not drawn."
+        },
+        {
           "name": "className",
           "takes": "text",
           "required": false,
@@ -2533,7 +2551,10 @@
       "storyId": "writing-commentbox--empty",
       "docPage": "src/CommentBox.mdx",
       "app": null,
-      "looks": []
+      "looks": [
+        "before:pointer-events-none before:float-left before:text-text-muted before:content-[attr(data-placeholder)]",
+        "font-medium text-text-primary before:pointer-events-none before:float-left before:text-text-muted before:content-[attr(data-placeholder)]"
+      ]
     },
     {
       "name": "commentBoxRows",

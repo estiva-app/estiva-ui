@@ -1,5 +1,7 @@
 import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type DragEvent, type ReactNode } from 'react'
 import { Extension, nodePasteRule, type AnyExtension, type EditorOptions } from '@tiptap/core'
+import { Plugin, PluginKey } from '@tiptap/pm/state'
+import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { Editor, type JSONContent } from '@tiptap/react'
 import { REFUSAL_REASONS, refusalCause, refusalReason, tooLarge, uploadRefusal } from '@estiva-app/conversation'
 import { IconLock, IconPaperclip, IconSquareRounded, IconX } from '@tabler/icons-react'
@@ -151,6 +153,18 @@ export interface BoxAbout {
   remove?: { label: string; onRemove: () => void }
 }
 
+/**
+ * A box whose first line is a title and the rest its text: the first line is drawn in the weight a title is read in,
+ * each of the first two lines says what it is for while it is empty, and the second is always there, so a click lands
+ * on it.
+ */
+export interface BoxTitled {
+  /** Said on the first line while it is empty: "Title". */
+  title: string
+  /** Said on the second line while it is empty: "Add details (optional)". */
+  text: string
+}
+
 export interface CommentBoxProps {
   /** Who `@` and `!@` offer. */
   people: readonly MentionPerson[]
@@ -219,6 +233,12 @@ export interface CommentBoxProps {
   marked?: (editor: Editor) => boolean
   /** Called with the box's editor once it is drawn, and with `null` as it goes: an app's launcher inserts into the box last used. */
   onEditor?: (editor: Editor | null) => void
+  /** A row inside the box, 12px over the words: small `Tabs` choosing what is written. Not on an edit. */
+  top?: ReactNode
+  /** Send in words ("Post") in place of the arrow, for a box whose words land under it, not up in a thread above it. */
+  sendLabel?: string
+  /** The first line is a title, the rest its text (`BoxTitled`): `placeholder` is then not drawn. Not on an edit. */
+  titled?: BoxTitled
   className?: string
 }
 
@@ -287,9 +307,60 @@ const PastedAddresses = Extension.create({
   },
 })
 
+/**
+ * The first line in the weight a title is read in, and an empty line's words drawn before it as the box's own
+ * placeholder is: muted, taking no room, never in the way of a click.
+ */
+const TITLED_LINE_CLASSES = {
+  title: 'font-medium text-text-primary',
+  empty: 'before:pointer-events-none before:float-left before:h-0 before:text-text-muted before:content-[attr(data-placeholder)]',
+}
+
+const titledKey = new PluginKey('titledLines')
+
+/**
+ * The box's lines while it is `titled`: the second line is put back whenever it goes (an empty box, a send), and each
+ * of the first two says what it is for while it is empty. Reads the box's latest `titled` on every change.
+ */
+const TitledLines = Extension.create<{ titled: () => BoxTitled | undefined }>({
+  name: 'titledLines',
+  addOptions() {
+    return { titled: () => undefined }
+  },
+  addProseMirrorPlugins() {
+    const read = this.options.titled
+    return [
+      new Plugin({
+        key: titledKey,
+        appendTransaction: (_transactions, _before, state) => {
+          if (!read() || state.doc.childCount >= 2) return null
+          return state.tr.insert(state.doc.content.size, state.schema.nodes.paragraph.create()).setMeta('addToHistory', false)
+        },
+        props: {
+          decorations: (state) => {
+            const titled = read()
+            if (!titled) return null
+            const lines: Decoration[] = []
+            state.doc.forEach((node, offset, index) => {
+              if (index > 1) return
+              const empty = node.content.size === 0
+              const className = cn(index === 0 && TITLED_LINE_CLASSES.title, empty && TITLED_LINE_CLASSES.empty)
+              if (!className) return
+              lines.push(Decoration.node(offset, offset + node.nodeSize, { class: className, ...(empty ? { 'data-placeholder': index === 0 ? titled.title : titled.text } : {}) }))
+            })
+            return DecorationSet.create(state.doc, lines)
+          },
+        },
+      }),
+    ]
+  },
+})
+
 /** What the box's editor reads as it runs: the box holding it now, swapped in when a box takes a spare. */
 interface BoxLive {
   edit?: CommentBoxEdit
+  /** The box's first line is a title: each empty line's words. */
+  titled?: BoxTitled
   people: readonly MentionPerson[]
   references?: CommentBoxProps['references']
   referencesChanged?: CommentBoxProps['referencesChanged']
@@ -362,6 +433,7 @@ function boxExtensions(hold: BoxHold, app: BoxApp): AnyExtension[] {
     ReferenceNode.configure({ view: app.referenceView }),
     ...(app.referenceView ? [PastedAddresses] : []),
     PastedImages.configure({ onImages: (files: File[]) => hold.current.attach(files) }),
+    TitledLines.configure({ titled: () => (hold.current.edit ? undefined : hold.current.titled) }),
     ...app.extensions,
   ]
 }
@@ -511,6 +583,9 @@ function OpenCommentBox({
   onRefused,
   marked,
   onEditor,
+  top,
+  sendLabel,
+  titled,
   className,
   reply = false,
 }: CommentBoxProps) {
@@ -559,7 +634,15 @@ function OpenCommentBox({
     editorProps: { attributes: { class: COMPOSE_EDITOR_CLASSES, role: 'textbox', 'aria-multiline': 'true', 'aria-label': label } },
   })
   // The editor's callbacks are made once, with the editor: they read this box's latest props through its hold.
-  hold.current = { edit, people, references, referencesChanged, referenceIcon, attach: attachFiles }
+  hold.current = { edit, titled, people, references, referencesChanged, referenceIcon, attach: attachFiles }
+
+  // Titled or not, the lines are read again at once: the second line comes (or, in an empty box, goes) and the words with it.
+  const titledNow = titled ? `${titled.title}|${titled.text}` : ''
+  useEffect(() => {
+    if (editor.isDestroyed) return
+    if (!titledNow && editor.state.doc.childCount > 1 && isEmpty(editor)) editor.commands.clearContent(false)
+    else editor.view.dispatch(editor.state.tr.setMeta(titledKey, titledNow))
+  }, [editor, titledNow])
   // `/` reads its sections each time it opens, from this one array: refilled every render, so a row that
   // comes or goes with `upload`, `insert` or `code` after the box opened is offered as it is now.
   hold.sections.splice(0, hold.sections.length, formatSection(code), ...(rows.length > 0 ? [{ label: 'Insert', commands: rows }] : []))
@@ -878,7 +961,10 @@ function OpenCommentBox({
       <SendBox
         editor={editor}
         onSend={go}
-        placeholder={placeholder}
+        // Titled, each empty line says what it is for: the box's one placeholder would say it twice.
+        placeholder={titled ? null : placeholder}
+        top={top}
+        sendLabel={sendLabel}
         tools={
           upload ? (
             <ToolbarButton tooltip="Attach a file" aria-label="Attach a file" disabled={sending} onClick={() => picker.current?.click()}>

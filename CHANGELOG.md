@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.129.0 — 2026-12-01
+
+From Ship's Journal box (Katerina, 1 December): the kind of entry picked at the top of the box, Send in words, and
+the first line drawn as the entry's title.
+
+**CommentBox**: three additions, nothing changes for a box that passes none of them.
+- `top`: a row inside the box, 12px over the words, for small `Tabs` choosing what is written. The words keep their
+  place whether the row shows or not, so a row that comes as the box is focused leaves the caret in them. Not on an edit.
+- `sendLabel`: Send in words ("Post"), a small primary `Button`, in place of the arrow, off while there is nothing to
+  send. For a box whose words land under it rather than up in a thread above it.
+- `titled` (`BoxTitled`): the first line is a title and the rest its text. The first line is drawn in a title's
+  weight, each of the first two lines says what it is for while empty in place of `placeholder`, and the second line
+  is always there, put back after a send. Not on an edit. A titled box always holds a second line: read whether it
+  holds words from its text, not from `editor.isEmpty`.
+
 ## 0.128.1 — 2026-11-27
 
 From Miky's ⌘K issue (KIN-10, 24 November: "4 words still fits one row, so expanding the height feels weird").
