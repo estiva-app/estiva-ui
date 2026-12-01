@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.130.0 — 2026-12-01
+
+From Ship's Projects (Katerina, 1 December: "show the team as a chip next to the project title so it won't go to a
+new line"). Ship's whole-workspace Projects list names each project's team; on the kit list it sat in the line under
+the name, and every row took two lines.
+
+**ListTableRow, ItemList**: `after`, as `PageHeader`'s: one small part 8px right after the name, on its line, never
+cut short; the name gives way first. With it the row's link is the name alone (the line under it stays plain words),
+and a `Chip` with an `href` comes after the covering link, so it stays its own link above the row's: a click on the
+chip opens its page, anywhere else the row's. Nothing changes for a row that passes none. **TeamChip**'s page names
+the new place: right after a list row's name, on a list that mixes teams.
+
 ## 0.129.0 — 2026-12-01
 
 From Ship's Journal box (Katerina, 1 December): the kind of entry picked at the top of the box, Send in words, and

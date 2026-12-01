@@ -4,7 +4,7 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.129.0",
+    "packageVersion": "0.130.0",
     "exports": 264,
     "typeExports": 280,
     "files": null
