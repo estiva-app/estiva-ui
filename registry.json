@@ -7106,6 +7106,12 @@
           "note": "Under the name, one line, cut short: what it is about."
         },
         {
+          "name": "after",
+          "takes": "anything",
+          "required": false,
+          "note": "Right after the name, 8px from it, on the name's line and never cut short: one small part, as `PageHeader`'s `after` — a `Chip` naming what the row's thing is in (`TeamChip`)."
+        },
+        {
           "name": "icon",
           "takes": "anything",
           "required": false,

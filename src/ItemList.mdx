@@ -27,6 +27,12 @@ Items in four columns, Status, People, Progress and When, the same for every kin
 
 <Canvas of={Stories.RowsUnderARow} />
 
+- **A chip after the name** (`after`): on a list that mixes teams, the team
+  each row's thing is in, as a **TeamChip** on the name's line. The name is
+  cut short first; the chip opens its own page.
+
+<Canvas of={Stories.ChipAfterTheName} />
+
 ## When not
 
 - Other columns than these four, or Join at a row's end → **ListTable** with

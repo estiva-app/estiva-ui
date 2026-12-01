@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Chip } from './Chip'
 import { ListTable, ListTableRow } from './ListTable'
 
 afterEach(cleanup)
@@ -167,6 +168,25 @@ describe('ListTable', () => {
     expect(row.querySelector('a')).toBeNull()
     expect(row.className.split(' ')).not.toContain('hover:bg-bg-hover')
     expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['A file with no address', 'Group one', 'Today'])
+  })
+
+  it('puts a chip right after the name, on its line, opening its own page and not the row’s', async () => {
+    const openRow = vi.fn((event: { preventDefault: () => void }) => event.preventDefault())
+    const openChip = vi.fn((event: { preventDefault: () => void }) => event.preventDefault())
+    render(
+      <ListTable aria-label="Items" columns={columns}>
+        <ListTableRow href="/one" label="Item one" description="A line" onClick={openRow} after={<Chip label="Group one" href="/group" onClick={openChip} />} cells={['', '']} />
+      </ListTable>,
+    )
+    const chip = screen.getByRole('link', { name: 'Group one' })
+    expect(chip.getAttribute('href')).toBe('/group')
+    // The row's link names the row alone; the chip is a second link beside it.
+    expect(screen.getByRole('link', { name: 'Item one' }).getAttribute('href')).toBe('/one')
+    // On the name's line: the name and the chip share a line, the description is under them.
+    expect(chip.closest('span')?.parentElement?.textContent).toBe('Item oneGroup one')
+    await userEvent.click(chip)
+    expect(openChip).toHaveBeenCalledTimes(1)
+    expect(openRow).not.toHaveBeenCalled()
   })
 
   it('refuses a row outside a list', () => {

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { IconSquareRounded } from '@tabler/icons-react'
+import { TeamChip } from './TeamChip'
 import { ItemList, type ItemListRow } from './ItemList'
 import { ListSection } from './ListSection'
 
@@ -98,6 +99,17 @@ export const RowsUnderARow: Story = {
           { id: '3', label: 'Item three', icon, href: 'https://example.com/three', external: true, status: null, people: { person: people[2]! }, progress: null, when: 'Marta, 3d ago' },
         ],
       },
+    ],
+  },
+}
+
+/** A chip right after each name, on its line (`after`): the team each row's thing is in, on a list that mixes teams. */
+export const ChipAfterTheName: Story = {
+  args: {
+    rows: [
+      { ...full[0]!, description: undefined, after: <TeamChip name="Team one" href="#team-one" /> },
+      { ...full[1]!, after: <TeamChip name="Team two" href="#team-two" /> },
+      { ...full[2]!, label: 'Item three, with a name long enough to be cut short before the chip after it is', after: <TeamChip name="Team one" href="#team-one" /> },
     ],
   },
 }
