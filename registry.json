@@ -1549,6 +1549,12 @@
           "note": null
         },
         {
+          "name": "size",
+          "takes": "default | small",
+          "required": false,
+          "note": "`small`: 16px, for a word beside a name in a dense row (a Journal entry's word, a highlight's kind)."
+        },
+        {
           "name": "label",
           "takes": "text",
           "required": false,
@@ -1596,6 +1602,13 @@
             "success",
             "error"
           ]
+        },
+        {
+          "prop": "size",
+          "values": [
+            "default",
+            "small"
+          ]
         }
       ],
       "ownsBehaviours": [],
@@ -1611,8 +1624,8 @@
         "bg-warning-muted text-warning-default signal:border signal:border-warning-outline signal:shadow-glow-warning",
         "bg-success-muted text-success-default signal:border signal:border-success-outline",
         "bg-error-muted text-error-default signal:border signal:border-error-outline",
+        "overflow-x-clip text-ellipsis whitespace-nowrap text-chip leading-none",
         "overflow-x-clip text-ellipsis whitespace-nowrap signal:tracking-wide text-chip signal:font-mono signal:text-small signal:font-semibold signal:tabular-nums",
-        "overflow-x-clip text-ellipsis whitespace-nowrap signal:tracking-wide",
         "rounded-full bg-accent-muted text-accent-text signal:border signal:border-accent-outline",
         "rounded-full bg-info-muted text-info-default signal:border signal:border-info-outline",
         "rounded-full bg-warning-muted text-warning-default signal:border signal:border-warning-outline signal:shadow-glow-warning",
@@ -3288,6 +3301,12 @@
           "takes": "anything",
           "required": false,
           "note": "Two columns: at the top of the column however few the comments are, over the room a short conversation leaves: an `ArchivedNotice`."
+        },
+        {
+          "name": "lead",
+          "takes": "anything",
+          "required": false,
+          "note": "One column: at the top of its body, before the comments however many there are, none or still being read: what the comments are about, when the column is that thing's own panel (an opened Journal entry, its title, its fields)."
         },
         {
           "name": "loading",

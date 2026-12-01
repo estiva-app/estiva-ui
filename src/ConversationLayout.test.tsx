@@ -66,6 +66,17 @@ function Layout({ threads, start, asked }: { threads: 'beside' | 'under'; start?
 }
 
 describe('ConversationLayout, one column', () => {
+  it('draws its lead above the comments, and keeps it with none and while they are read', () => {
+    const { rerender } = render(<ConversationLayout threads="under" items={items('under')} lead={<p>The entry</p>} box={<p>Box</p>} />)
+    const lead = screen.getByText('The entry')
+    expect(lead.compareDocumentPosition(screen.getByText('With replies')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    rerender(<ConversationLayout threads="under" items={[]} lead={<p>The entry</p>} box={<p>Box</p>} />)
+    expect(screen.getByText('The entry')).toBeTruthy()
+    expect(screen.getByText('No comments yet.')).toBeTruthy()
+    rerender(<ConversationLayout threads="under" items={[]} loading lead={<p>The entry</p>} box={<p>Box</p>} />)
+    expect(screen.getByText('The entry')).toBeTruthy()
+  })
+
   it('opens a thread from a press anywhere on its card, and closes it with a second', () => {
     const asked = vi.fn()
     render(<Layout threads="under" asked={asked} />)

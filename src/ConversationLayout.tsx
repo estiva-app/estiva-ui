@@ -58,6 +58,12 @@ export interface ConversationLayoutProps {
   below?: ReactNode
   /** Two columns: at the top of the column however few the comments are, over the room a short conversation leaves: an `ArchivedNotice`. */
   top?: ReactNode
+  /**
+   * One column: at the top of its body, before the comments however many there are, none or still being read: what
+   * the comments are about, when the column is that thing's own panel (an opened Journal entry, its title, its fields).
+   * It scrolls with the comments; the box stays at the column's foot (Katerina, 1 December).
+   */
+  lead?: ReactNode
   /** Still reading the comments. */
   loading?: boolean
   /** What an empty conversation says: words, or the app's own `EmptyState` (a read that failed says so). `null`: nothing. */
@@ -251,6 +257,7 @@ export function ConversationLayout({
   above,
   below,
   top,
+  lead,
   loading = false,
   empty = 'No comments yet.',
   header,
@@ -416,6 +423,7 @@ export function ConversationLayout({
       // to its foot, so with few comments it sits on the box, as a short conversation's last line does in Peek's two
       // columns (Katerina, 2 November); with many it comes after them, and scrolls with them.
       <Panel className={cn('w-[384px] flex-none', className)} title={title} actions={actions} bodyRef={setBody} bodyClassName="flex min-h-full flex-col gap-2 p-3" footer={box && <div className="p-3">{box}</div>}>
+        {lead}
         <List items={items} open={open} under above={above} loading={loading} empty={empty} change={change} caret={caret} />
         {!loading && below != null && below !== false && below !== '' && <div className="mt-auto flex flex-col gap-2">{below}</div>}
       </Panel>
