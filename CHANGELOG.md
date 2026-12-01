@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.129.0 — 2026-12-01
 
 From Ship's Journal box (Katerina, 1 December): the kind of entry picked at the top of the box, Send in words, and
 the first line drawn as the entry's title.
