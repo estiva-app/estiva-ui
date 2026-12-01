@@ -177,13 +177,15 @@ function List({ items, open, under, above, loading, empty, change, caret, inset 
   }
   // One column: the comments on a deleted part, then the resolved ones, each closed under its name at the end, with
   // how many (Leaf's column; Katerina, 1 November: kept for every one-column app). A group opens by itself for the
-  // thread open in it, as one opened from a link.
+  // thread open in it, as one opened from a link. Its arrow comes after its name, as a side panel's History's does
+  // (Katerina, 1 December), in every app with this column.
   const resolved = items.filter((item) => item.resolved)
   const gone = items.filter((item) => item.gone && !item.resolved)
   const group = (title: string, list: readonly ConversationItem[]) =>
     list.length > 0 && (
       <CollapsibleSection
         title={title}
+        chevronAt="after"
         trailing={<Chip type="neutral" label={String(list.length)} />}
         defaultOpen={false}
         openFor={list.some((item) => item.id === open) ? open : undefined}

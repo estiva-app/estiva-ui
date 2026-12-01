@@ -6,7 +6,7 @@
  */
 import { useContext, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { ConversationCard } from './ConversationCard'
 import { ConversationLayout, type ConversationItem } from './ConversationLayout'
 import { Thread } from './Thread'
@@ -143,6 +143,8 @@ describe('ConversationLayout, one column, its groups', () => {
     const one = screen.getByText('1')
     const two = screen.getByText('2')
     expect(after(deleted, one) && after(one, resolved) && after(resolved, two)).toBe(true)
+    // Each name reads first, its arrow after it (Katerina, 1 December).
+    for (const [group, name] of [[deleted, 'On deleted blocks'], [resolved, 'Resolved']] as const) expect(after(within(group).getByText(name), group.querySelector('svg')!)).toBe(true)
     expect(screen.getByText('Still open').closest('[hidden]')).toBeNull()
     for (const words of ['Done with', 'On deleted words', 'Both']) expect(screen.getByText(words).closest('[hidden]')).not.toBeNull()
     // In this order: the open ones, then the deleted, then the resolved.
