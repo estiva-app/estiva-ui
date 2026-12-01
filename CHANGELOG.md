@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.133.0 — 2026-12-01
+
+**ConversationLayout, one column**: "Resolved" and "On deleted blocks" draw their arrow after their name, as a side
+panel's History does (`chevronAt="after"`), in every app with this column (Ship, Leaf). Their count stays at the
+row's end.
+
 ## 0.132.0 — 2026-12-01
 
 From Ship's Journal (Katerina, 1 December): an opened entry's "No comments yet." stood 4px left of its title; a
