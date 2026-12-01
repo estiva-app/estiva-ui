@@ -133,7 +133,7 @@ export const PART_LOOK_PROPS: Record<string, string[]> = {
   Button: ['variant', 'size'],
   Card: ['fill', 'hover', 'attention', 'selected', 'active', 'hovered', 'quietUntilHover', 'unreadable', 'clip'],
   Checkbox: ['row'],
-  Chip: ['type'],
+  Chip: ['type', 'size'],
   KindIcon: ['tone'],
   LinkedIcon: ['tone'],
   LinkKey: ['tone'],
