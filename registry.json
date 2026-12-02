@@ -5,8 +5,8 @@
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
     "packageVersion": "0.133.0",
-    "exports": 264,
-    "typeExports": 280,
+    "exports": 265,
+    "typeExports": 281,
     "files": null
   },
   "storybook": {
@@ -4686,7 +4686,13 @@
           "name": "title",
           "takes": "text",
           "required": false,
-          "note": "The bar's title, when it is not `words.title` (\"Team one · Initiatives\")."
+          "note": "The bar's title, when it is not `words.title`; it also names the list and its tabs for assistive technology."
+        },
+        {
+          "name": "header",
+          "takes": "anything",
+          "required": false,
+          "note": "The page's own bar in place of the plain one `title` draws: a `PageHeader`, where the page lists one place's items (\"Items\" with that place's `TeamChip` after it)."
         },
         {
           "name": "icon",
@@ -8732,6 +8738,12 @@
           "note": "A page's own bar, in place of the one `title`, `chevron` and `actions` draw: a `PageHeader`, where the panel is the page (Peek's file pages, Leaf's documents), so the page's bar and its scrolling body are one panel."
         },
         {
+          "name": "above",
+          "takes": "anything",
+          "required": false,
+          "note": "A row between the bar and the body that never scrolls: a `TabRow`, so a long list scrolls under its tabs and the tabs stay."
+        },
+        {
           "name": "children",
           "takes": "anything",
           "required": true,
@@ -11913,6 +11925,58 @@
       "docPage": null,
       "app": null,
       "looks": []
+    },
+    {
+      "name": "TabRow",
+      "repo": "estiva-ui",
+      "kind": "component",
+      "importPath": "@estiva-app/ui",
+      "sourceFile": "src/TabRow.tsx",
+      "purpose": "The tab row of a page: its tabs at the left, what acts on the list at the right, and the list scrolling under it while it stays.",
+      "purposeFrom": "page",
+      "props": [
+        {
+          "name": "tabs",
+          "takes": "TabDef<T>[]",
+          "required": true,
+          "note": null
+        },
+        {
+          "name": "active",
+          "takes": "T",
+          "required": true,
+          "note": null
+        },
+        {
+          "name": "onChange",
+          "takes": "a handler",
+          "required": true,
+          "note": null
+        },
+        {
+          "name": "aria-label",
+          "takes": "text",
+          "required": true,
+          "note": "Names the row for assistive technology: what the tabs choose between (\"Items by status\")."
+        },
+        {
+          "name": "end",
+          "takes": "anything",
+          "required": false,
+          "note": "At the row's right end, 12px apart: a `SearchInput` in a box of its width (`w-64`), a `Button`, a small `Tabs`."
+        }
+      ],
+      "variants": [],
+      "ownsBehaviours": [],
+      "status": "stable",
+      "migrationStage": null,
+      "docsId": "page-structure-tabrow--docs",
+      "storyId": "page-structure-tabrow--default",
+      "docPage": "src/TabRow.mdx",
+      "app": null,
+      "looks": [
+        "invisible overflow-hidden border-y border-transparent text-input-value"
+      ]
     },
     {
       "name": "Tabs",

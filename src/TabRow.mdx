@@ -1,0 +1,89 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks'
+import * as Stories from './TabRow.stories'
+
+<Meta of={Stories} />
+
+# TabRow
+
+The tab row of a page: its tabs at the left, what acts on the list at the right, and the list scrolling under it while it stays.
+
+<Canvas of={Stories.Default} />
+
+## When
+
+- **A page whose list is chosen by tabs**, under the page's bar: All,
+  Open, Done. It goes in **Panel**'s `above`, so the list scrolls under it
+  and the tabs stay in reach.
+- **A search at its end**, in a box of its width (`w-64`). The row is a
+  field's height with or without one, so the tabs sit at the same height on
+  every page, and adding a search later moves nothing.
+
+<Canvas of={Stories.WithASearch} />
+
+- **A button at its end**, for what adds to the list. Several things at the
+  end, given together, sit 12px apart.
+
+<Canvas of={Stories.WithAButton} />
+
+- **Under a page that lists one group's items**: the bar says what the list
+  is, with the group's **TeamChip** after it. The row is the same.
+
+<Canvas of={Stories.UnderOneGroupsPage} />
+
+## When not
+
+- Tabs inside a part of a page, not under its bar (a filter over one
+  section) → **Tabs**, `size="small"`.
+- A page to browse every place of one kind and join one → **ExploreList**,
+  which draws this row with its search.
+- Going to a different place → **NavItem**, **Link** or **Breadcrumb**.
+
+## How
+
+```tsx
+import { PageHeader, Panel, SearchInput, TabRow } from '@estiva-app/ui'
+
+<Panel
+  title="Items"
+  header={<PageHeader title="Items" />}
+  above={
+    <TabRow
+      aria-label="Items by status"
+      tabs={[
+        { id: 'all', label: 'All', count: total },
+        { id: 'open', label: 'Open', count: open },
+      ]}
+      active={tab}
+      onChange={setTab}
+      end={<div className="w-64"><SearchInput placeholder="Find an item" aria-label="Find an item" /></div>}
+    />
+  }
+  bodyClassName="flex flex-col gap-6 px-6 pb-5"
+>
+  {list}
+</Panel>
+```
+
+- The row brings its own room: 20px under the bar, 24px in at each side,
+  and 24px down to the list. The body under it starts with no padding at its
+  top: `px-6 pb-5`, never `py-5`.
+- `aria-label` is required: it names the tabs for assistive technology,
+  with what they choose between.
+- It keeps a field's height when nothing at its end is a field, so do not
+  set a height on it, or on a box around it.
+- Its keys are **Tabs**': one Tab stop on the selected tab, the arrow keys
+  between the tabs.
+
+## What it owns
+
+It does these by itself. Write none of them around it.
+
+| It does | So you never write | Refused when written by hand |
+|---|---|---|
+| Places the row: 20px under the bar, 24px in, the list 24px under it | padding or a gap of your own around the tabs |  |
+| Keeps a field's height with or without a field, so the tabs never move between pages | a height, or an empty box to hold one |  |
+| Draws the tabs: **Tabs**, with their keys and their name | a row of buttons that act as tabs |  |
+
+## Props
+
+<Controls of={Stories.Default} />

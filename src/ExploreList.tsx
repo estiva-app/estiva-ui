@@ -1,13 +1,14 @@
 import { useState, type MouseEvent, type ReactNode } from 'react'
 import type { AvatarGroupMember } from './AvatarGroup'
 import { Button } from './Button'
+import { cn } from './cn'
 import { EmptyState } from './EmptyState'
 import { ListTable, ListTableRow, type ListTableColumn } from './ListTable'
 import { MembersPill } from './MembersPill'
 import { Panel } from './Panel'
 import { SearchInput } from './SearchInput'
 import { SkeletonList } from './Skeleton'
-import { Tabs } from './Tabs'
+import { TabRow } from './TabRow'
 
 /** The four tabs, in their order. */
 export type ExploreTab = 'all' | 'yours' | 'others' | 'archived'
@@ -88,8 +89,13 @@ export interface ExploreListProps {
   joining?: ReadonlySet<string>
   /** Every word it says: `exploreWords` makes them from what it lists. */
   words: ExploreWords
-  /** The bar's title, when it is not `words.title` ("Team one · Initiatives"). */
+  /** The bar's title, when it is not `words.title`; it also names the list and its tabs for assistive technology. */
   title?: string
+  /**
+   * The page's own bar in place of the plain one `title` draws: a `PageHeader`, where the page lists one place's
+   * items ("Items" with that place's `TeamChip` after it). `title` still names the list.
+   */
+  header?: ReactNode
   /** Each row's icon, its kind's: the one the column beside the page draws for it. */
   icon: ReactNode
   /** What the search starts with, for a story. */
@@ -124,12 +130,36 @@ export function findsByWordStart(name: string, query: string): boolean {
  * Peek's Explore initiatives, Ship's and Leaf's each drew it, the same words and columns, and laid the tabs and search
  * row out by hand (review of 23 November, C6); Katerina asked for it in the kit the same day.
  */
-export function ExploreList({ lists, tab, onTab, onRetry, onJoin, joining, words, title = words.title, icon, query: firstQuery = '' }: ExploreListProps) {
+export function ExploreList({ lists, tab, onTab, onRetry, onJoin, joining, words, title = words.title, header, icon, query: firstQuery = '' }: ExploreListProps) {
   const [query, setQuery] = useState(firstQuery)
   const asked = query.trim()
+  const read = typeof lists === 'object' ? lists : undefined
+  // The tabs and the search while the lists are on their way too, with no counts yet, so the page does not jump when
+  // they land; a page that did not load, or nobody signed in, has nothing to choose between.
+  const tabbed = read !== undefined || lists === 'loading'
   return (
-    // 24px between the tabs and the list, the kit's step between a page's parts (Katerina, 16 November: 16 was too tight).
-    <Panel title={title} bodyClassName="flex flex-col gap-6 px-6 py-5">
+    <Panel
+      title={title}
+      {...(header != null ? { header } : {})}
+      above={
+        tabbed && (
+          <TabRow<ExploreTab>
+            aria-label={title}
+            tabs={TAB_ORDER.map((id) => ({ id, label: words.tabs[id], ...(read ? { count: read[id].length } : {}) }))}
+            active={tab}
+            onChange={onTab}
+            end={
+              <div className="w-64">
+                <SearchInput placeholder={words.find} aria-label={words.find} value={query} onChange={(event) => setQuery(event.target.value)} />
+              </div>
+            }
+          />
+        )
+      }
+      // The tab row brings its room, 24px down to the list: the kit's step between a page's parts (Katerina, 16
+      // November: 16 was too tight). Without it, the page's own 20px.
+      bodyClassName={cn('flex flex-col gap-6 px-6 pb-5', !tabbed && 'pt-5')}
+    >
       {lists === 'loading' ? (
         <SkeletonList rows={8} />
       ) : lists === 'signedOut' ? (
@@ -137,15 +167,7 @@ export function ExploreList({ lists, tab, onTab, onRetry, onJoin, joining, words
       ) : lists === 'failed' ? (
         <EmptyState icon={icon} scope="page" message={words.failed} action={{ label: 'Try again', onClick: onRetry }} />
       ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Tabs<ExploreTab> aria-label={title} tabs={TAB_ORDER.map((id) => ({ id, label: words.tabs[id], count: lists[id].length }))} active={tab} onChange={onTab} />
-            <div className="w-64">
-              <SearchInput placeholder={words.find} aria-label={words.find} value={query} onChange={(event) => setQuery(event.target.value)} />
-            </div>
-          </div>
-          <Rows lists={lists} tab={tab} asked={asked} words={words} title={title} icon={icon} onJoin={onJoin} joining={joining} />
-        </>
+        <Rows lists={lists} tab={tab} asked={asked} words={words} title={title} icon={icon} onJoin={onJoin} joining={joining} />
       )}
     </Panel>
   )
