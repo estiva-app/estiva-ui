@@ -56,7 +56,16 @@ const words = exploreWords({ one: 'item', many: 'items', a: 'an' })
 
 - `exploreWords` makes every word of the page from what it lists: the title,
   the tabs, the search, the empty lines and the failure.
-- `title` replaces the bar's title where the page is one team's.
+- `title` replaces the bar's title where the page is one team's. It also
+  names the list and its tabs for assistive technology.
+- `header` takes the page's own bar instead: a **PageHeader**, where the
+  page lists one place's items, with that place's **TeamChip** after the
+  title.
+
+<Canvas of={Stories.UnderOnePlacesPage} />
+
+- While the lists are read, the tabs and the search are already there, with
+  no counts yet, so the page does not jump when they land.
 - Each row: its `team`, its `members` (`{ faces, count }`) and `active`, in
   the app's words ("2h ago"). One left out is the dash.
 - It draws the page's **Panel**: give it the page's column, full height.
@@ -66,7 +75,7 @@ const words = exploreWords({ one: 'item', many: 'items', a: 'an' })
 | It does | So you never write | Refused when written by hand |
 |---|---|---|
 | The panel with its title, 24px in and 24px between its parts | a `Panel` and its padding |  |
-| The tabs and the search on one row, the search 256px | a hand-laid row of `Tabs` and `SearchInput` |  |
+| The tabs and the search in a **TabRow**, which stays while the list scrolls | a hand-laid row of `Tabs` and `SearchInput` |  |
 | Search by the starts of words | a filter of your own |  |
 | Team, Members and Active, and Join at the row's end | `ListTable` columns and a `Button` per row |  |
 | Empty, no match, loading, failed and signed out | `EmptyState` and `SkeletonList` per state |  |

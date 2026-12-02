@@ -41,6 +41,11 @@ export interface PanelProps {
    * still names the panel if it breaks.
    */
   header?: ReactNode
+  /**
+   * A row between the bar and the body that never scrolls: a `TabRow`, so a long list scrolls under its tabs and
+   * the tabs stay. It brings its own room; the body then starts with no padding at its top (`px-6 pb-5`).
+   */
+  above?: ReactNode
   /** The body. It scrolls when it is taller than the panel. */
   children: ReactNode
   /** A row fixed under the body that never scrolls — a reply box. */
@@ -55,10 +60,11 @@ export interface PanelProps {
   className?: string
 }
 
-function Frame({ title, chevron = false, actions, header, children, footer, bodyClassName, bodyRef, onBodyScroll, className, broken = false }: PanelProps & { broken?: boolean }) {
+function Frame({ title, chevron = false, actions, header, above, children, footer, bodyClassName, bodyRef, onBodyScroll, className, broken = false }: PanelProps & { broken?: boolean }) {
   return (
     <div className={cn('flex h-full min-h-0 flex-1 flex-col', className)}>
       {header ?? <ContainerHeader title={title} chevron={chevron} actions={actions} />}
+      {!broken && above}
       {broken ? (
         // The message takes the room the body had and centres itself in it.
         <div className="flex min-h-0 flex-1 flex-col px-4">{children}</div>

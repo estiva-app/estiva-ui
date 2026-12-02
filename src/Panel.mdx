@@ -68,6 +68,11 @@ import { Panel, IconButton } from '@estiva-app/ui'
 
 <Canvas of={PanelStories.WithAPageHeader} />
 
+- A page whose list is chosen by tabs takes a **TabRow** in `above`,
+  between the bar and the body. It never scrolls: the list scrolls under it.
+  It brings its own room, so the body starts with no padding at its top
+  (`px-6 pb-5`). **TabRow**'s page shows it in a panel.
+
 - **A crash stays inside it.** If its body, its actions or its footer break,
   it keeps its title and shows "Something went wrong in the panel… try again"
   in the room the body had. It is **ErrorBoundary**'s.
@@ -83,6 +88,7 @@ It does these by itself. Write none of them around it.
 | Draws the header: a ContainerHeader with the title and the actions | a header row of your own over a box | ContainerHeader used on its own in an app |
 | Scrolls its body in a ScrollArea whenever it is taller than the panel, with the bar showing | `overflow-auto`, or a box that cuts off what does not fit |  |
 | Keeps the footer fixed under the body | a flex column of your own around the body and the footer |  |
+| Keeps the row in `above` fixed between the bar and the body | a box of your own over the body for the tabs |  |
 | Keeps a crash inside itself: its title stays, the message and Try again sit in the room the body had | an error boundary of your own around it |  |
 
 ## Props

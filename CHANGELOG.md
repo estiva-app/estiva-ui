@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.134.0 — 2026-12-02
+
+From Ship's list pages (Katerina, 2 December): the same tab row was laid out three ways, so the tabs sat at 66, 68
+and 73px from page to page and the list 16 or 24px under them.
+
+**TabRow** (new): a page's tab row, in a Panel's `above`: its tabs at the left, a search or a button at `end`, 20px
+under the bar, 24px in, the list 24px under it. It is always a field's height, with a field at its end or without
+one, so the tabs sit at the same height on every page.
+
+**Panel, `above`**: a row between the bar and the body that never scrolls, so a list scrolls under its tabs. Nothing
+changes for a panel that passes none.
+
+**ExploreList**: draws its tabs and search in a TabRow. What changes in every app that has it (Peek
+`src/components/views/ExploreTopics.tsx`, Ship `src/views/TopicsView.tsx`, Leaf `src/pages/ExploreTopicsPage.tsx`):
+the tabs and the search stay while the list scrolls, and they show while the lists load, with no counts yet, so the
+page does not jump when they land. Its new `header` takes a PageHeader in place of the plain title, for a page that
+lists one place's items with that place's TeamChip after its title.
+
 ## 0.133.0 — 2026-12-01
 
 **ConversationLayout, one column**: "Resolved" and "On deleted blocks" draw their arrow after their name, as a side

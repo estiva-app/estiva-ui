@@ -55,10 +55,24 @@ describe('ExploreList', () => {
     expect(screen.getByText('No items yet.')).toBeTruthy()
   })
 
+  it('shows its tabs and search while the lists are on their way, with no counts yet, so the page does not jump', () => {
+    render(<ExploreList words={words} icon={icon} lists="loading" tab="all" onTab={() => {}} onRetry={() => {}} onJoin={() => {}} />)
+    expect(screen.getByRole('tab', { name: 'All' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Your items' })).toBeTruthy()
+    expect(screen.getByLabelText('Find an item')).toBeTruthy()
+  })
+
+  it('draws the page’s own bar in place of its plain title, and still names its tabs by the title', () => {
+    render(<ExploreList words={words} icon={icon} lists={lists} tab="all" title="Team one · Items" header={<div>The page’s bar</div>} onTab={() => {}} onRetry={() => {}} onJoin={() => {}} />)
+    expect(screen.getByText('The page’s bar')).toBeTruthy()
+    expect(screen.getByRole('tablist', { name: 'Team one · Items' })).toBeTruthy()
+  })
+
   it('says a page that did not load, with Try again', async () => {
     const onRetry = vi.fn()
     render(<ExploreList words={words} icon={icon} lists="failed" tab="all" onTab={() => {}} onRetry={onRetry} onJoin={() => {}} />)
     expect(screen.getByText('Items didn’t load.')).toBeTruthy()
+    expect(screen.queryByRole('tablist')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(onRetry).toHaveBeenCalledTimes(1)
   })

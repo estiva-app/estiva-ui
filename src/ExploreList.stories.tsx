@@ -3,6 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { IconSquareRounded } from '@tabler/icons-react'
 import { fn } from 'storybook/test'
 import { ExploreList, exploreWords, type ExploreRow, type ExploreTab } from './ExploreList'
+import { PageHeader } from './PageHeader'
+import { TeamChip } from './TeamChip'
 
 const icon = <IconSquareRounded size={16} stroke={1.5} aria-hidden />
 const words = exploreWords({ one: 'item', many: 'items', a: 'an' })
@@ -82,3 +84,9 @@ export const Failed: Story = { args: { lists: 'failed' } }
 
 /** Nobody signed in. */
 export const SignedOut: Story = { name: 'Signed out', args: { lists: 'signedOut' } }
+
+/** One place's items: the page's own bar, its title with the place's chip after it. */
+export const UnderOnePlacesPage: Story = {
+  name: 'Under one place’s page',
+  args: { title: 'Team one · Items', header: <PageHeader title="Items" after={<TeamChip name="Team one" href="#" />} /> },
+}
