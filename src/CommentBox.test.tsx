@@ -6,7 +6,8 @@
  */
 import { act, Suspense, use, useState } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { LinkChips } from './LinkChips'
 import { Extension, type Editor } from '@tiptap/core'
 import { Fragment, Slice } from '@tiptap/pm/model'
 import type { JSONContent } from '@tiptap/react'
@@ -242,23 +243,48 @@ describe('editing', () => {
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 
-  it('opens with the caret after the last word when the words end in a list, not on an empty line under it', async () => {
+  describe('words that end in a list', () => {
+    const APP_URL = 'https://app.example/item/one'
+    const ITEM = `nostr:${encodeNaddr({ kind: 30851, pubkey: 'a'.repeat(64), identifier: 'item-one', relays: [] })}`
     const item = (text: string, ...more: JSONContent[]): JSONContent => ({ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }, ...more] })
     const list = (...items: JSONContent[]): JSONContent => ({ type: 'bulletList', content: items })
-    const nested: JSONContent = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Plan:' }] }, list(item('one', list(item('two'))))] }
-    const onSave = vi.fn<CommentBoxEdit['onSave']>(async () => ({ accepted: true }))
-    render(<Box edit={{ body: nested, onSave, onCancel: () => {} }} />)
-    // The box puts its caret a frame after it opens; a person types from there.
-    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('.ProseMirror')))
-    await act(async () => {
-      editorOf().chain().insertContent({ type: 'text', text: ' more' }).run()
+    const View = ({ uri }: ReferenceViewProps) => <a href={`/o/${uri}`}>Linked</a>
+
+    /** Opens the edit, lets the box's opening frame put the caret, types where it is, and saves: what is saved. */
+    async function editAndType(first: JSONContent[], props: Partial<CommentBoxProps> = {}) {
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame'] })
+      try {
+        const body: JSONContent = { type: 'doc', content: [{ type: 'paragraph', content: first }, list(item('one', list(item('two'))))] }
+        const onSave = vi.fn<CommentBoxEdit['onSave']>(async () => ({ accepted: true }))
+        render(<Box edit={{ body, onSave, onCancel: () => {} }} {...props} />)
+        await settle()
+        await act(async () => {
+          vi.advanceTimersToNextFrame()
+        })
+        await act(async () => {
+          editorOf().chain().insertContent({ type: 'text', text: ' more' }).run()
+        })
+        await press('Enter')
+        return onSave.mock.calls[0][0]
+      } finally {
+        vi.useRealTimers()
+      }
+    }
+    const lastItem = (saved: JSONContent) => textOf(saved.content?.find((n) => n.type === 'bulletList')?.content?.[0].content?.find((n) => n.type === 'bulletList')?.content?.[0] ?? {})
+    const paragraphsWithWords = (saved: JSONContent) => saved.content?.filter((n) => n.type === 'paragraph').map(textOf).filter(Boolean)
+
+    it('an edit opens with the caret after the last word, not on an empty line under the list', async () => {
+      const saved = await editAndType([{ type: 'text', text: 'Plan:' }])
+      expect(lastItem(saved)).toBe('two more')
+      expect(paragraphsWithWords(saved)).toEqual(['Plan:'])
     })
-    await press('Enter')
-    const saved = onSave.mock.calls[0][0]
-    const outer = saved.content?.find((n) => n.type === 'bulletList')
-    const inner = outer?.content?.[0].content?.find((n) => n.type === 'bulletList')
-    expect(textOf(inner?.content?.[0] ?? {})).toBe('two more')
-    expect(saved.content?.filter((n) => n.type === 'paragraph').map(textOf).filter(Boolean)).toEqual(['Plan:'])
+
+    it('and so it does when an app link in the words becomes a card as the box opens', async () => {
+      const chips = LinkChips.configure({ referenceOf: (url) => (url === APP_URL ? ITEM : undefined), ask: () => {} })
+      const saved = await editAndType([{ type: 'text', text: 'See ' }, { type: 'text', text: APP_URL, marks: [{ type: 'link', attrs: { href: APP_URL } }] }, { type: 'text', text: ' for:' }], { extensions: [chips], referenceView: View })
+      expect(lastItem(saved)).toBe('two more')
+      expect(paragraphsWithWords(saved)).toEqual(['See  for:'])
+    })
   })
 
   it('!@ opens no urgent list in an edit, and @ still does', async () => {

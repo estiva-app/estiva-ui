@@ -4,10 +4,12 @@
 
 From Peek's dependency update (peek#776, its test PEE-57): since 0.129.0, editing a message whose words end in a list
 opened with the caret on the empty line under the list, not after the last word, and what was typed was saved as a
-paragraph of its own. Ship (0.134.0) and Leaf (0.133.0) had it too.
+paragraph of its own. Ship (0.134.0) and Leaf (0.133.0) had it too; in Ship it also happened before 0.129.0 when the
+words held an app link that became a card as the box opened.
 
-**CommentBox**: a box that opens untitled no longer makes a change to its words as it opens, so the caret goes after
-the last word again. Nothing changes for a `titled` box.
+**CommentBox**: as a box opens, its caret goes after the last word even when the editor has already put the empty
+line it keeps under a closing list. Any change before the opening frame did that (0.129.0's titled lines, a link
+becoming a card).
 
 ## 0.134.0 — 2026-12-02
 
