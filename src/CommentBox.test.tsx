@@ -7,6 +7,7 @@
 import { act, Suspense, use, useState } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { LinkChips } from './LinkChips'
 import { Extension, type Editor } from '@tiptap/core'
 import { Fragment, Slice } from '@tiptap/pm/model'
 import type { JSONContent } from '@tiptap/react'
@@ -240,6 +241,59 @@ describe('editing', () => {
     expect(textOf(onSave.mock.calls[0][0])).toBe('Said before, and now')
     await press('Escape')
     expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+
+  describe('words that end in a list', () => {
+    const APP_URL = 'https://app.example/item/one'
+    const ITEM = `nostr:${encodeNaddr({ kind: 30851, pubkey: 'a'.repeat(64), identifier: 'item-one', relays: [] })}`
+    const item = (text: string, ...more: JSONContent[]): JSONContent => ({ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }, ...more] })
+    const list = (...items: JSONContent[]): JSONContent => ({ type: 'bulletList', content: items })
+    const View = ({ uri }: ReferenceViewProps) => <a href={`/o/${uri}`}>Linked</a>
+
+    /** Opens the edit, lets the box's opening frame put the caret, types where it is, and saves: what is saved. */
+    async function editAndType(first: JSONContent[], props: Partial<CommentBoxProps> = {}, last: JSONContent = list(item('one', list(item('two'))))) {
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame'] })
+      try {
+        const body: JSONContent = { type: 'doc', content: [{ type: 'paragraph', content: first }, last] }
+        const onSave = vi.fn<CommentBoxEdit['onSave']>(async () => ({ accepted: true }))
+        render(<Box edit={{ body, onSave, onCancel: () => {} }} {...props} />)
+        await settle()
+        await act(async () => {
+          vi.advanceTimersToNextFrame()
+        })
+        await act(async () => {
+          editorOf().chain().insertContent({ type: 'text', text: ' more' }).run()
+        })
+        await press('Enter')
+        return onSave.mock.calls[0][0]
+      } finally {
+        // Back to the file's frozen clock, as the Suspense test leaves it.
+        vi.useFakeTimers({ toFake: ['Date'] })
+      }
+    }
+    const lastItem = (saved: JSONContent) => textOf(saved.content?.find((n) => n.type === 'bulletList')?.content?.[0].content?.find((n) => n.type === 'bulletList')?.content?.[0] ?? {})
+    const paragraphsWithWords = (saved: JSONContent) => saved.content?.filter((n) => n.type === 'paragraph').map(textOf).filter(Boolean)
+
+    it('an edit opens with the caret after the last word, not on an empty line under the list', async () => {
+      const saved = await editAndType([{ type: 'text', text: 'Plan:' }])
+      expect(lastItem(saved)).toBe('two more')
+      expect(paragraphsWithWords(saved)).toEqual(['Plan:'])
+    })
+
+    it.each([
+      ['a heading', { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Head' }] }],
+      ['a code block', { type: 'codeBlock', content: [{ type: 'text', text: 'Head' }] }],
+    ])('an edit whose words end in %s opens after its last word too', async (_kind, last) => {
+      const saved = await editAndType([{ type: 'text', text: 'Plan:' }], {}, last as JSONContent)
+      expect(saved.content?.map(textOf).filter(Boolean)).toEqual(['Plan:', 'Head more'])
+    })
+
+    it('an edit opens after the last word of the list when an app link in its words becomes a card as it opens', async () => {
+      const chips = LinkChips.configure({ referenceOf: (url) => (url === APP_URL ? ITEM : undefined), ask: () => {} })
+      const saved = await editAndType([{ type: 'text', text: 'See ' }, { type: 'text', text: APP_URL, marks: [{ type: 'link', attrs: { href: APP_URL } }] }, { type: 'text', text: ' for:' }], { extensions: [chips], referenceView: View })
+      expect(lastItem(saved)).toBe('two more')
+      expect(paragraphsWithWords(saved)).toEqual(['See  for:'])
+    })
   })
 
   it('!@ opens no urgent list in an edit, and @ still does', async () => {

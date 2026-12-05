@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type DragEvent, type ReactNode } from 'react'
 import { Extension, nodePasteRule, type AnyExtension, type EditorOptions } from '@tiptap/core'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
+import { Plugin, PluginKey, Selection } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { Editor, type JSONContent } from '@tiptap/react'
 import { REFUSAL_REASONS, refusalCause, refusalReason, tooLarge, uploadRefusal } from '@estiva-app/conversation'
@@ -314,6 +314,23 @@ const PastedAddresses = Extension.create({
 const TITLED_LINE_CLASSES = {
   title: 'font-medium text-text-primary',
   empty: 'before:pointer-events-none before:float-left before:h-0 before:text-text-muted before:content-[attr(data-placeholder)]',
+}
+
+/**
+ * The caret after the last word, as a box opens. Under a closing list, heading or code block (any block but a paragraph) the editor
+ * keeps an empty line to write below it, and `focus('end')` would land there once any change has made it: an edit
+ * would then open under the list, and what is typed would be saved as a paragraph of its own.
+ */
+function focusAfterLastWord(editor: Editor, options?: { scrollIntoView?: boolean }) {
+  const { doc } = editor.state
+  const last = doc.lastChild
+  const before = doc.childCount > 1 ? doc.child(doc.childCount - 2) : null
+  if (last && before && last.type.name === 'paragraph' && last.content.size === 0 && before.type.name !== 'paragraph') {
+    const end = Selection.near(doc.resolve(doc.content.size - last.nodeSize), -1)
+    editor.commands.focus(end.from, options)
+    return
+  }
+  editor.commands.focus('end', options)
 }
 
 const titledKey = new PluginKey('titledLines')
@@ -732,7 +749,7 @@ function OpenCommentBox({
 
   useEffect(() => {
     if (!editor || !(autoFocus || edit)) return
-    const frame = requestAnimationFrame(() => editor.commands.focus('end'))
+    const frame = requestAnimationFrame(() => focusAfterLastWord(editor))
     return () => cancelAnimationFrame(frame)
     // Once, as the box opens.
   }, [editor])
@@ -741,7 +758,7 @@ function OpenCommentBox({
   const caret = useContext(caretOnOpen)
   useEffect(() => {
     if (!editor || !caret) return
-    const frame = requestAnimationFrame(() => editor.commands.focus('end', { scrollIntoView: false }))
+    const frame = requestAnimationFrame(() => focusAfterLastWord(editor, { scrollIntoView: false }))
     return () => cancelAnimationFrame(frame)
   }, [editor, caret])
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.134.1 — 2026-12-05
+
+From Peek's dependency update (peek#776, its test PEE-57): since 0.129.0, editing a message whose words end in a list
+opened with the caret on the empty line under the list, not after the last word, and what was typed was saved as a
+paragraph of its own. Ship (0.134.0) and Leaf (0.133.0) had it too; in Ship it also happened before 0.129.0 when the
+words held an app link that became a card as the box opened.
+
+**CommentBox**: as a box opens, its caret goes after the last word even when the editor has already put the empty
+line it keeps under a closing list, heading or code block. Any change before the opening frame did that (0.129.0's titled lines, a link
+becoming a card).
+
 ## 0.134.0 — 2026-12-02
 
 From Ship's list pages (Katerina, 2 December): the same tab row was laid out three ways, so the tabs sat at 66, 68
