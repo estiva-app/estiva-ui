@@ -8,7 +8,7 @@ paragraph of its own. Ship (0.134.0) and Leaf (0.133.0) had it too; in Ship it a
 words held an app link that became a card as the box opened.
 
 **CommentBox**: as a box opens, its caret goes after the last word even when the editor has already put the empty
-line it keeps under a closing list. Any change before the opening frame did that (0.129.0's titled lines, a link
+line it keeps under a closing list, heading or code block. Any change before the opening frame did that (0.129.0's titled lines, a link
 becoming a card).
 
 ## 0.134.0 — 2026-12-02

@@ -317,7 +317,7 @@ const TITLED_LINE_CLASSES = {
 }
 
 /**
- * The caret after the last word, as a box opens. Under a closing list (any block that is not a line of words) the editor
+ * The caret after the last word, as a box opens. Under a closing list, heading or code block (any block but a paragraph) the editor
  * keeps an empty line to write below it, and `focus('end')` would land there once any change has made it: an edit
  * would then open under the list, and what is typed would be saved as a paragraph of its own.
  */
@@ -325,7 +325,7 @@ function focusAfterLastWord(editor: Editor, options?: { scrollIntoView?: boolean
   const { doc } = editor.state
   const last = doc.lastChild
   const before = doc.childCount > 1 ? doc.child(doc.childCount - 2) : null
-  if (last && before && last.type.name === 'paragraph' && last.content.size === 0 && !before.isTextblock) {
+  if (last && before && last.type.name === 'paragraph' && last.content.size === 0 && before.type.name !== 'paragraph') {
     const end = Selection.near(doc.resolve(doc.content.size - last.nodeSize), -1)
     editor.commands.focus(end.from, options)
     return

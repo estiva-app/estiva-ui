@@ -251,10 +251,10 @@ describe('editing', () => {
     const View = ({ uri }: ReferenceViewProps) => <a href={`/o/${uri}`}>Linked</a>
 
     /** Opens the edit, lets the box's opening frame put the caret, types where it is, and saves: what is saved. */
-    async function editAndType(first: JSONContent[], props: Partial<CommentBoxProps> = {}) {
+    async function editAndType(first: JSONContent[], props: Partial<CommentBoxProps> = {}, last: JSONContent = list(item('one', list(item('two'))))) {
       vi.useFakeTimers({ toFake: ['requestAnimationFrame'] })
       try {
-        const body: JSONContent = { type: 'doc', content: [{ type: 'paragraph', content: first }, list(item('one', list(item('two'))))] }
+        const body: JSONContent = { type: 'doc', content: [{ type: 'paragraph', content: first }, last] }
         const onSave = vi.fn<CommentBoxEdit['onSave']>(async () => ({ accepted: true }))
         render(<Box edit={{ body, onSave, onCancel: () => {} }} {...props} />)
         await settle()
@@ -267,7 +267,8 @@ describe('editing', () => {
         await press('Enter')
         return onSave.mock.calls[0][0]
       } finally {
-        vi.useRealTimers()
+        // Back to the file's frozen clock, as the Suspense test leaves it.
+        vi.useFakeTimers({ toFake: ['Date'] })
       }
     }
     const lastItem = (saved: JSONContent) => textOf(saved.content?.find((n) => n.type === 'bulletList')?.content?.[0].content?.find((n) => n.type === 'bulletList')?.content?.[0] ?? {})
@@ -279,7 +280,15 @@ describe('editing', () => {
       expect(paragraphsWithWords(saved)).toEqual(['Plan:'])
     })
 
-    it('and so it does when an app link in the words becomes a card as the box opens', async () => {
+    it.each([
+      ['a heading', { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Head' }] }],
+      ['a code block', { type: 'codeBlock', content: [{ type: 'text', text: 'Head' }] }],
+    ])('an edit whose words end in %s opens after its last word too', async (_kind, last) => {
+      const saved = await editAndType([{ type: 'text', text: 'Plan:' }], {}, last as JSONContent)
+      expect(saved.content?.map(textOf).filter(Boolean)).toEqual(['Plan:', 'Head more'])
+    })
+
+    it('an edit opens after the last word of the list when an app link in its words becomes a card as it opens', async () => {
       const chips = LinkChips.configure({ referenceOf: (url) => (url === APP_URL ? ITEM : undefined), ask: () => {} })
       const saved = await editAndType([{ type: 'text', text: 'See ' }, { type: 'text', text: APP_URL, marks: [{ type: 'link', attrs: { href: APP_URL } }] }, { type: 'text', text: ' for:' }], { extensions: [chips], referenceView: View })
       expect(lastItem(saved)).toBe('two more')
