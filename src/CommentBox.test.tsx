@@ -6,7 +6,7 @@
  */
 import { act, Suspense, use, useState } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Extension, type Editor } from '@tiptap/core'
 import { Fragment, Slice } from '@tiptap/pm/model'
 import type { JSONContent } from '@tiptap/react'
@@ -240,6 +240,25 @@ describe('editing', () => {
     expect(textOf(onSave.mock.calls[0][0])).toBe('Said before, and now')
     await press('Escape')
     expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens with the caret after the last word when the words end in a list, not on an empty line under it', async () => {
+    const item = (text: string, ...more: JSONContent[]): JSONContent => ({ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }, ...more] })
+    const list = (...items: JSONContent[]): JSONContent => ({ type: 'bulletList', content: items })
+    const nested: JSONContent = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Plan:' }] }, list(item('one', list(item('two'))))] }
+    const onSave = vi.fn<CommentBoxEdit['onSave']>(async () => ({ accepted: true }))
+    render(<Box edit={{ body: nested, onSave, onCancel: () => {} }} />)
+    // The box puts its caret a frame after it opens; a person types from there.
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('.ProseMirror')))
+    await act(async () => {
+      editorOf().chain().insertContent({ type: 'text', text: ' more' }).run()
+    })
+    await press('Enter')
+    const saved = onSave.mock.calls[0][0]
+    const outer = saved.content?.find((n) => n.type === 'bulletList')
+    const inner = outer?.content?.[0].content?.find((n) => n.type === 'bulletList')
+    expect(textOf(inner?.content?.[0] ?? {})).toBe('two more')
+    expect(saved.content?.filter((n) => n.type === 'paragraph').map(textOf).filter(Boolean)).toEqual(['Plan:'])
   })
 
   it('!@ opens no urgent list in an edit, and @ still does', async () => {

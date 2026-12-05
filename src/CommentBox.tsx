@@ -637,9 +637,13 @@ function OpenCommentBox({
   hold.current = { edit, titled, people, references, referencesChanged, referenceIcon, attach: attachFiles }
 
   // Titled or not, the lines are read again at once: the second line comes (or, in an empty box, goes) and the words with it.
+  // A box that opens untitled is left alone: a change on opening adds the empty line under a closing list before the
+  // caret goes to the end, and an edit would then open on that line rather than after the last word.
   const titledNow = titled ? `${titled.title}|${titled.text}` : ''
+  const titledRead = useRef('')
   useEffect(() => {
-    if (editor.isDestroyed) return
+    if (editor.isDestroyed || titledNow === titledRead.current) return
+    titledRead.current = titledNow
     if (!titledNow && editor.state.doc.childCount > 1 && isEmpty(editor)) editor.commands.clearContent(false)
     else editor.view.dispatch(editor.state.tr.setMeta(titledKey, titledNow))
   }, [editor, titledNow])
