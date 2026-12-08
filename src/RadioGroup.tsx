@@ -1,5 +1,6 @@
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup as BaseRadioGroup } from '@base-ui/react/radio-group'
+import { useId } from 'react'
 import { cn } from './cn'
 import { useFormBusy } from './formBusy'
 import { CHOICE_ROW_HOVER_CLASSES } from './looks'
@@ -72,14 +73,27 @@ export function RadioGroup<V extends string>({ value, onChange, options, disable
 
 /** One option: the row is the radio's label, so the whole row chooses it; no fill and no pointer while disabled. */
 function RadioRow<V extends string>({ option, disabled }: { option: RadioGroupOption<V>; disabled: boolean }) {
+  // The radio is Base UI's `role="radio"` span, which a `<label>` around it does not name: its name and line say it.
+  const id = useId()
   return (
     <label className={cn(ROW_CLASSES, !disabled && CHOICE_ROW_HOVER_CLASSES)}>
-      <Radio.Root value={option.value} className={circleClasses(disabled)}>
+      <Radio.Root
+        value={option.value}
+        aria-labelledby={`${id}-name`}
+        {...(option.description ? { 'aria-describedby': `${id}-line` } : {})}
+        className={circleClasses(disabled)}
+      >
         <Radio.Indicator className="size-2 rounded-full bg-accent-primary" />
       </Radio.Root>
       <span className="flex flex-col">
-        <span className="text-body-2 text-text-primary">{option.label}</span>
-        {option.description && <span className="text-body-2 text-text-secondary">{option.description}</span>}
+        <span id={`${id}-name`} className="text-body-2 text-text-primary">
+          {option.label}
+        </span>
+        {option.description && (
+          <span id={`${id}-line`} className="text-body-2 text-text-secondary">
+            {option.description}
+          </span>
+        )}
       </span>
     </label>
   )

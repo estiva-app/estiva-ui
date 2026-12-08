@@ -21,9 +21,13 @@ describe('RadioGroup', () => {
   it('shows the chosen option checked and the other not', () => {
     render(<RadioGroup value="open" onChange={() => {}} options={OPTIONS} aria-label="Who can see it" />)
     expect(screen.getByRole('radiogroup', { name: 'Who can see it' })).toBeTruthy()
-    const [open, priv] = screen.getAllByRole('radio')
-    expect(open.getAttribute('aria-checked')).toBe('true')
-    expect(priv.getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByRole('radio', { name: 'Open' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'Private' }).getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('names each radio by its option, and its line describes it', () => {
+    render(<RadioGroup value="open" onChange={() => {}} options={OPTIONS} aria-label="Who can see it" />)
+    expect(screen.getByRole('radio', { name: 'Private', description: 'Only members see inside.' })).toBeTruthy()
   })
 
   it('chooses an option when its words are clicked', async () => {
