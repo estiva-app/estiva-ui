@@ -130,6 +130,7 @@ The same conversation in every app; only its colours are each app's.
 | Items of several kinds on one page, each list in the same columns: Status, People, Progress and When | **ItemList**, each under a **ListSection** — `null` for a fact a kind has not, left out for one not read yet |
 | A page to browse every place of one kind and join one: tabs with counts, a search, Join | **ExploreList** — `exploreWords` makes its words from what it lists |
 | A group of rows that opens and closes, and stays how you left it | **CollapsibleSection** — `storageKey` remembers |
+| Rows a person drags into a new order | **SortableRows** — the line in the gap and the fade are its own; the row keeps its look; `end` for a last place a drop puts it in |
 | The uppercase micro-label | **SectionLabel** |
 | A hairline, or a line with words in the middle | **Divider** — `label`; `look="section"` between stretches of a list, `sticky` while it scrolls |
 | Where am I, and the way back up | **Breadcrumb** |
