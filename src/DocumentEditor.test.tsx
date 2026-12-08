@@ -136,6 +136,16 @@ describe('saving', () => {
     expect(editorOf().getText()).toBe('First line kept')
   })
 
+  it('a save refused with a sentence says that sentence under the text, keeps the text, and is not taken as saved', async () => {
+    const onCommit = vi.fn(async () => 'Server busy. Try again in a moment. Your text is still here.')
+    render(<Doc onCommit={onCommit} />)
+    await type(' kept')
+    await leave()
+    expect(screen.getByText('Server busy. Try again in a moment. Your text is still here.')).toBeTruthy()
+    expect(screen.queryByText('Could not save. Your text is still here.')).toBeNull()
+    expect(editorOf().getText()).toBe('First line kept')
+  })
+
   it('closed while its save is out, a refused save is not sent again with the same text', async () => {
     let answer: (ok: boolean) => void = () => {}
     const onCommit = vi.fn<DocumentEditorProps['onCommit']>(() => new Promise<boolean>((resolve) => (answer = resolve)))
