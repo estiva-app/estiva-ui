@@ -2,8 +2,10 @@
 
 ## 0.136.2 — 2026-12-08
 
-**DocumentEditor**: `onCommit` may answer a sentence instead of `false`, and the editor says that sentence under the
-text in place of "Could not save. Your text is still here." Found on production (Ship issue 37b768b1): a Leaf page
+**DocumentEditor**: `onCommit` may answer a sentence instead of `false` ("Server busy. Try again in a moment."), and
+the editor says it under the text, followed by "Your text is still here." as every app's line ends, in place of "Could
+not save. Your text is still here." Ship's issue and project text (`src/components/editing/LiveDescription.tsx`) still
+answer `false` and keep that line; their save toasts the decided words already. Found on production (Ship issue 37b768b1): a Leaf page
 saved while the server was busy got "Server busy. Try again in a moment." from Leaf, but the editor only knew the save
 had failed, so it said "Could not save". `false` and a thrown save still say "Could not save. Your text is still here.",
 and only `true` counts as saved. Additive: `DocumentCommitAnswer` (exported from the editor entry) is the answer's type,

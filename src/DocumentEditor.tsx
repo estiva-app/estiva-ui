@@ -95,9 +95,10 @@ export interface DocumentEditorProps {
    * and the saved text this edit started from — so the app can tell whom the
    * save names anew. Answer whether it was saved, or, when someone changed a
    * block you changed too, what asks ({@link DocumentAsks}). Not saved for a
-   * reason the person can act on, answer the sentence to say under the text
-   * instead of `false` ("Server busy. Try again in a moment. Your text is still
-   * here."); `false` says "Could not save. Your text is still here."
+   * reason the person can act on, answer that sentence instead of `false`
+   * ("Server busy. Try again in a moment."): the editor says it under the text
+   * and adds "Your text is still here.", as every app's line ends. `false`
+   * says "Could not save. Your text is still here."
    */
   onCommit: (value: string, contentFormat: string | undefined, editedFrom: string) => Promise<DocumentCommitAnswer> | DocumentCommitAnswer
   /**
@@ -173,8 +174,14 @@ export interface DocumentAsks {
 /** What a save answers: saved, not saved, the sentence saying why not, or the blocks that ask. */
 export type DocumentCommitAnswer = boolean | string | DocumentAsks
 
+/** What every refused save's line ends with: the text stays in the editor. */
+const KEPT = 'Your text is still here.'
+
 /** The line under the text when a save gave no reason of its own. */
-const NOT_SAVED = 'Could not save. Your text is still here.'
+const NOT_SAVED = `Could not save. ${KEPT}`
+
+/** The app's reason, ended the same way in every app; a reason that already says it is kept as it is. */
+const refusedLine = (reason: string) => (reason.endsWith(KEPT) ? reason : `${reason} ${KEPT}`)
 
 const isAsks = (answer: DocumentCommitAnswer): answer is DocumentAsks => typeof answer === 'object' && answer !== null
 
@@ -515,7 +522,7 @@ export function DocumentEditor({
         if (left.current) {
           // Refused because the sign-in ended: the text is held for after the tap, not lost.
           if (!ok && !ended()) latest.current.onLeftUnsaved?.()
-        } else setFailed(ok ? null : typeof answer === 'string' && answer ? answer : NOT_SAVED)
+        } else setFailed(ok ? null : typeof answer === 'string' && answer ? refusedLine(answer) : NOT_SAVED)
       } catch {
         // A save that throws is a refusal: the text stays, and says so.
         if (left.current) {

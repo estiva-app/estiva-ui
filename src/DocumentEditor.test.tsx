@@ -137,7 +137,7 @@ describe('saving', () => {
   })
 
   it('a save refused with a sentence says that sentence under the text, keeps the text, and is not taken as saved', async () => {
-    const onCommit = vi.fn(async () => 'Server busy. Try again in a moment. Your text is still here.')
+    const onCommit = vi.fn(async () => 'Server busy. Try again in a moment.')
     render(<Doc onCommit={onCommit} />)
     await type(' kept')
     await leave()
