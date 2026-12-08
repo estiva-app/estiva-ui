@@ -73,7 +73,7 @@ export const RAW_INPUT_PARTS: Record<string, RawElementPart | null> = {
   button: { use: 'Button' },
   reset: { use: 'Button' },
   image: { use: 'Button' },
-  radio: null,
+  radio: { use: 'RadioGroup' },
   range: null,
   color: null,
   date: null,

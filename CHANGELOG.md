@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.136.0 — 2026-12-08
+
+From Peek's New team, which now asks who can see a team (PRI-4; the private-team prototype Miky approved on 7
+December: "radio buttons between different options with something default").
+
+**RadioGroup** (new): a choice between two or three named options, each with a line saying what it means, and one
+always chosen. On Base UI's RadioGroup and Radio; the whole row is the target, and the arrow keys move and choose.
+Inside a Field, its label names the group. Choosing a component gets its row beside Select. The gate rules now name
+RadioGroup for a Base UI radio, a `role="radio"` or `radiogroup`, and an `<input type="radio">`, where they named no
+part before.
+
+**Checkbox**: its row's hover look is now shared with RadioGroup's (`looks.ts`); nothing changes on screen.
+
 ## 0.135.0 — 2026-12-08
 
 From Ship's milestones and Peek's topic files (ISSU-8, Miky, 7 December): two copies of the same drag-to-reorder,

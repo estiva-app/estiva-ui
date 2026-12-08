@@ -1,0 +1,74 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks'
+import * as RadioGroupStories from './RadioGroup.stories'
+
+<Meta of={RadioGroupStories} />
+
+# RadioGroup
+
+A choice between two or three named options, each with a line saying what it means, and one always chosen.
+
+<Canvas of={RadioGroupStories.Default} />
+
+## When
+
+- One of a few options where the person should see them all, side by side, with what each means, and the usual one
+  already chosen.
+- In a form: inside a **Field**, whose label names the group.
+
+<Canvas of={RadioGroupStories.InAField} />
+
+- Three options: the same, one more row.
+
+<Canvas of={RadioGroupStories.Three} />
+
+## When not
+
+- Many options, or options that need no line → **Select**.
+- Yes or no → **Checkbox**.
+- Switching between views of one thing → **Tabs**.
+
+## How
+
+```tsx
+import { Field, RadioGroup } from '@estiva-app/ui'
+
+const [value, setValue] = useState<'one' | 'two'>('one')
+
+<Field label="Label">
+  <RadioGroup
+    value={value}
+    onChange={setValue}
+    options={[
+      { value: 'one', label: 'Item one', description: 'What choosing item one means.' },
+      { value: 'two', label: 'Item two', description: 'What choosing item two means.' },
+    ]}
+  />
+</Field>
+```
+
+Controlled only: the parent owns the value, and one option is always chosen, so start it on the usual one. Outside a
+**Field**, give it an `aria-label`. Inside a busy **Form** it is disabled.
+
+## What it owns
+
+It does these by itself. Write none of them around it.
+
+| It does | So you never write | Refused when written by hand |
+|---|---|---|
+| Says what it is to assistive technology: a radio group of radios, one chosen | `role="radiogroup"`, `role="radio"` or `aria-checked` | ✓ |
+
+Each row is one target (the circle, the name and its line), and the arrow keys move between rows and choose.
+
+<Canvas of={RadioGroupStories.Disabled} />
+
+## Keys
+
+| Key | What it does |
+|---|---|
+| Tab | Enters on the chosen option |
+| ↓ → | Moves to the next option and chooses it |
+| ↑ ← | Moves to the previous option and chooses it |
+
+## Props
+
+<Controls />

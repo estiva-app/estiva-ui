@@ -4,6 +4,7 @@ import { IconCheck } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import { cn } from './cn'
 import { useFormBusy } from './formBusy'
+import { CHOICE_ROW_HOVER_CLASSES } from './looks'
 
 /**
  * A 16px square that fills with the accent when checked — Peek's Checkbox
@@ -122,7 +123,7 @@ export function Checkbox({ checked, onChange, disabled: ownDisabled = false, lab
     return (
       <BaseField.Root disabled={disabled}>
         {/* No fill under the pointer, and no pointer, over a row that toggles nothing. */}
-        <BaseField.Label className={cn(ROW_CLASSES, checked && 'bg-bg-selected', !disabled && 'cursor-pointer hover:bg-bg-hover')}>
+        <BaseField.Label className={cn(ROW_CLASSES, checked && 'bg-bg-selected', !disabled && CHOICE_ROW_HOVER_CLASSES)}>
           {leading}
           <span className={cn('flex-1 min-w-0 truncate', WORDS_CLASSES)}>{label}</span>
           {box}

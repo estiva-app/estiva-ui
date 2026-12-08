@@ -63,6 +63,8 @@ export const BARE_INPUT_CLASSES = 'bg-transparent text-text-primary placeholder:
 // 8px corners, a MenuItem row's (Katerina, 2 October).
 export const SIDEBAR_ROW_CLASSES = 'rounded-lg transition-colors'
 export const SIDEBAR_ROW_TEXT_CLASSES = 'text-text-secondary hover:text-text-primary'
+/** A row that is one control, a tick box's or a radio's: it fills under the pointer while it can be chosen. */
+export const CHOICE_ROW_HOVER_CLASSES = 'cursor-pointer hover:bg-bg-hover'
 
 /** A quiet icon control: secondary, brightening on a hover fill — IconButton's `muted`. */
 export const MUTED_CONTROL_CLASSES = 'text-text-secondary hover:bg-bg-hover hover:text-text-primary'

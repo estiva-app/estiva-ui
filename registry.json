@@ -4,9 +4,9 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.135.0",
-    "exports": 266,
-    "typeExports": 284,
+    "packageVersion": "0.136.0",
+    "exports": 267,
+    "typeExports": 286,
     "files": null
   },
   "storybook": {
@@ -9711,6 +9711,73 @@
       "docPage": null,
       "app": null,
       "looks": []
+    },
+    {
+      "name": "RadioGroup",
+      "repo": "estiva-ui",
+      "kind": "component",
+      "importPath": "@estiva-app/ui",
+      "sourceFile": "src/RadioGroup.tsx",
+      "purpose": "A choice between two or three named options, each with a line saying what it means, and one always chosen.",
+      "purposeFrom": "page",
+      "props": [
+        {
+          "name": "value",
+          "takes": "V",
+          "required": true,
+          "note": null
+        },
+        {
+          "name": "onChange",
+          "takes": "a handler",
+          "required": true,
+          "note": null
+        },
+        {
+          "name": "options",
+          "takes": "readonly RadioGroupOption<V>[]",
+          "required": true,
+          "note": null
+        },
+        {
+          "name": "disabled",
+          "takes": "true/false",
+          "required": false,
+          "note": null
+        },
+        {
+          "name": "aria-label",
+          "takes": "text",
+          "required": false,
+          "note": null
+        },
+        {
+          "name": "className",
+          "takes": "text",
+          "required": false,
+          "note": null
+        }
+      ],
+      "variants": [],
+      "ownsBehaviours": [
+        {
+          "id": "base-ui",
+          "behaviour": "Is built on Base UI"
+        },
+        {
+          "id": "role",
+          "behaviour": "Says what it is to assistive technology"
+        }
+      ],
+      "status": "stable",
+      "migrationStage": null,
+      "docsId": "forms-fields-radiogroup--docs",
+      "storyId": "forms-fields-radiogroup--default",
+      "docPage": "src/RadioGroup.mdx",
+      "app": null,
+      "looks": [
+        "rounded-full border border-border-strong transition-colors"
+      ]
     },
     {
       "name": "Rail",
