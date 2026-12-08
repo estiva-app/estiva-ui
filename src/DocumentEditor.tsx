@@ -94,9 +94,13 @@ export interface DocumentEditorProps {
    * Save. Called when you leave, never while typing, with the text, its format,
    * and the saved text this edit started from — so the app can tell whom the
    * save names anew. Answer whether it was saved, or, when someone changed a
-   * block you changed too, what asks ({@link DocumentAsks}).
+   * block you changed too, what asks ({@link DocumentAsks}). Not saved for a
+   * reason the person can act on, answer that sentence instead of `false`
+   * ("Server busy. Try again in a moment."): the editor says it under the text
+   * and adds "Your text is still here.", as every app's line ends. `false`
+   * says "Could not save. Your text is still here."
    */
-  onCommit: (value: string, contentFormat: string | undefined, editedFrom: string) => Promise<boolean | DocumentAsks> | boolean | DocumentAsks
+  onCommit: (value: string, contentFormat: string | undefined, editedFrom: string) => Promise<DocumentCommitAnswer> | DocumentCommitAnswer
   /**
    * Your saves are merged with someone else's (the app merges them by blocks):
    * a newer save arriving while you are in the editor waits with no line, and
@@ -167,7 +171,19 @@ export interface DocumentAsks {
   sinceOpened?: boolean
 }
 
-const isAsks = (answer: boolean | DocumentAsks): answer is DocumentAsks => typeof answer === 'object' && answer !== null
+/** What a save answers: saved, not saved, the sentence saying why not, or the blocks that ask. */
+export type DocumentCommitAnswer = boolean | string | DocumentAsks
+
+/** What every refused save's line ends with: the text stays in the editor. */
+const KEPT = 'Your text is still here.'
+
+/** The line under the text when a save gave no reason of its own. */
+const NOT_SAVED = `Could not save. ${KEPT}`
+
+/** The app's reason, ended the same way in every app; a reason that already says it is kept as it is. */
+const refusedLine = (reason: string) => (reason.endsWith(KEPT) ? reason : `${reason} ${KEPT}`)
+
+const isAsks = (answer: DocumentCommitAnswer): answer is DocumentAsks => typeof answer === 'object' && answer !== null
 
 /** The node of the block with this id in a document of the editor's, or `null` when it holds none. */
 function blockOf(doc: JSONContent, id: string): JSONContent | null {
@@ -351,7 +367,8 @@ export function DocumentEditor({
   onEditor,
   extensions = [],
 }: DocumentEditorProps) {
-  const [failed, setFailed] = useState(false)
+  // The line a refused save says under the text, or null.
+  const [failed, setFailed] = useState<string | null>(null)
   const [focused, setFocused] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   // The latest props, for the editor's callbacks, which are made once.
@@ -485,11 +502,11 @@ export function DocumentEditor({
             if (!ended()) latest.current.onLeftUnsaved?.(next.value)
           } else {
             askAbout(answer, replaced, doc)
-            setFailed(false)
+            setFailed(null)
           }
           return
         }
-        const ok = answer
+        const ok = answer === true
         if (ok) {
           // The editor already shows it, and may hold more typed since: `shown` keeps the effect below from setting it.
           saved.current = next.value
@@ -505,12 +522,12 @@ export function DocumentEditor({
         if (left.current) {
           // Refused because the sign-in ended: the text is held for after the tap, not lost.
           if (!ok && !ended()) latest.current.onLeftUnsaved?.()
-        } else setFailed(!ok)
+        } else setFailed(ok ? null : typeof answer === 'string' && answer ? refusedLine(answer) : NOT_SAVED)
       } catch {
         // A save that throws is a refusal: the text stays, and says so.
         if (left.current) {
           if (!ended()) latest.current.onLeftUnsaved?.()
-        } else setFailed(true)
+        } else setFailed(NOT_SAVED)
       } finally {
         committing.current = false
         setSaving(false)
@@ -671,7 +688,7 @@ export function DocumentEditor({
   // "Load it": theirs replaces what you have not saved.
   const load = () => {
     setBase(latest.current.value)
-    setFailed(false)
+    setFailed(null)
     setRestored(false)
     // Theirs replaces yours whole, so nothing is left to choose.
     ask(null)
@@ -788,7 +805,7 @@ export function DocumentEditor({
         </FieldLine>
       )}
       {uploadError && <FieldLine tone="error">{uploadError}</FieldLine>}
-      {failed && <FieldLine tone="error">Could not save. Your text is still here.</FieldLine>}
+      {failed && <FieldLine tone="error">{failed}</FieldLine>}
     </div>
   )
   return <>{wrap ? wrap(drawn, editor) : drawn}</>

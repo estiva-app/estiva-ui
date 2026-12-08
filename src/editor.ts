@@ -119,6 +119,7 @@ export {
   DocumentEditor,
   type DocumentEditorProps,
   type DocumentAsks,
+  type DocumentCommitAnswer,
   type DocumentCodec,
   type DocumentReferences,
   type DocumentMentions,
