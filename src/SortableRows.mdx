@@ -56,8 +56,9 @@ import { SortableRows } from '@estiva-app/ui'
   is. The part does not reorder `items`: write the move, and hand back the
   new order.
 - Only its own rows land. A file from the desktop, a link or text dragged
-  from elsewhere, or a row of another SortableRows, is not taken; a row
-  dropped into a text box is no text.
+  from elsewhere, or a row of another SortableRows, is not taken. The drag
+  carries only the list's own type: dropping a row into a text box types
+  nothing.
 - A row that can't move now (`canDrag` false) does not drag, and a link
   inside it still drags as a link.
 - The row's look is yours: draw the grip in the row, if it has one.
@@ -71,7 +72,7 @@ It does these by itself. Write none of them around it.
 | It does | So you never write | Refused when written by hand |
 |---|---|---|
 | Shows one line in the gap where the row lands, none where it already is | a drop line, or a row inserted to draw one |  |
-| Fades the row being carried | an opacity of your own while dragging |  |
+| Fades the row being carried, and tells `renderRow` it is (`dragging`) | an opacity or a state of your own while dragging |  |
 | Takes only its own rows | a check of the drag's type |  |
 
 ## Props

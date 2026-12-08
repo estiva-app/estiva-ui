@@ -11740,7 +11740,7 @@
           "name": "end",
           "takes": "anything",
           "required": false,
-          "note": "A last row that is not dragged and takes a drop below the rows — Ship's \"No milestone\"."
+          "note": "A last row that is not dragged and takes a drop below the rows: the items in no group, say."
         },
         {
           "name": "as",

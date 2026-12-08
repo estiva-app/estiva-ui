@@ -33,7 +33,7 @@ export interface SortableRowsProps<T> {
   canDrag?: (item: T) => boolean
   /** The space between rows, px: none for rows that touch, 12 for cards. The drop line is drawn in the middle of it. */
   gap?: SortableGap
-  /** A last row that is not dragged and takes a drop below the rows — Ship's "No milestone". */
+  /** A last row that is not dragged and takes a drop below the rows: the items in no group, say. */
   end?: ReactNode
   /** `ul` for a list of `li` rows; `div` otherwise. */
   as?: 'ul' | 'div'
@@ -68,7 +68,8 @@ export function SortableRows<T>({
   'aria-label': ariaLabel,
 }: SortableRowsProps<T>) {
   // Its own drag type, one per list: a row of another list, or anything else, is no row of this one.
-  const type = `application/x-estiva-row-${useId().replace(/[^a-z0-9]/gi, '')}`
+  // Lowercase: the browser lists a drag's types lowercased, and a server-rendered id has capitals.
+  const type = `application/x-estiva-row-${useId().replace(/[^a-z0-9]/gi, '').toLowerCase()}`
   const [dragging, setDragging] = useState<string | null>(null)
   const [dropAt, setDropAt] = useState<number | null>(null)
 
@@ -124,6 +125,10 @@ export function SortableRows<T>({
       aria-label={ariaLabel}
       onDragOver={over}
       onDrop={drop}
+      // Out of the list, no line: a drop there moves nothing.
+      onDragLeave={(event: DragEvent<HTMLElement>) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropAt(null)
+      }}
       data-sortable-rows
     >
       {items.map((item, index) => {

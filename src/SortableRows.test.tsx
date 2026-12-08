@@ -110,6 +110,33 @@ describe('SortableRows', () => {
     expect(two.onMove).not.toHaveBeenCalled()
   })
 
+  it('carries only its own lowercase type, so a row dropped into a text box types nothing', () => {
+    const { rows } = list()
+    const drag = transfer()
+    fireEvent.dragStart(rows[0]!, { dataTransfer: drag })
+    expect(drag.types).toHaveLength(1)
+    expect(drag.types[0]).toMatch(/^application\/x-estiva-row-[a-z0-9]+$/)
+    expect(drag.getData('text/plain')).toBe('')
+  })
+
+  it('tells the row it is being carried, until the drag ends', () => {
+    const { rows, container } = list({ renderRow: (x, { dragging }) => <span>{dragging ? `Carried ${x}` : `Item ${x}`}</span> })
+    fireEvent.dragStart(rows[1]!, { dataTransfer: transfer() })
+    expect(container.textContent).toContain('Carried b')
+    fireEvent.dragEnd(rows[1]!)
+    expect(container.textContent).not.toContain('Carried')
+  })
+
+  it('takes the line away when the pointer leaves the list', () => {
+    const { rows, lines, container } = list()
+    const drag = transfer()
+    fireEvent.dragStart(rows[2]!, { dataTransfer: drag })
+    at('dragOver', rows[0]!, 4, drag)
+    expect(lines()).toBe(1)
+    fireEvent.dragLeave(container.querySelector('[data-sortable-rows]')!, { relatedTarget: document.body })
+    expect(lines()).toBe(0)
+  })
+
   it('does not drag when the list cannot change, nor a row that cannot move now', () => {
     expect(list({ enabled: false }).rows.map((row) => row.draggable)).toEqual([false, false, false])
     cleanup()
