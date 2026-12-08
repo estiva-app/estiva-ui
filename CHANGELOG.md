@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.136.1 — 2026-12-08
+
+The message box, the reactions and every part that says why a write was refused take the decided words (Miky, 8
+December; Ship issue 37b768b1): going too fast says "wait a moment, then try again", a busy server "server busy, try
+again in a moment". The package bundled `@estiva-app/conversation` 0.35.0, whose busy line was still "too many at
+once"; it is now built on 0.56.0 (and `@estiva-app/protocol` 0.75.0, which that one needs). No part's props change.
+
 ## 0.136.0 — 2026-12-08
 
 From Peek's New team, which now asks who can see a team (PRI-4; the private-team prototype Miky approved on 7
