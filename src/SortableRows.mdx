@@ -38,16 +38,18 @@ Rows a person drags into a new order: a line in the gap shows where the row land
 ```tsx
 import { SortableRows } from '@estiva-app/ui'
 
+const rows = [{ id: 'one', label: 'Item one' }, { id: 'two', label: 'Item two' }]
+
 <SortableRows
   as="ul"
   aria-label="Items"
-  items={items}
-  keyOf={(item) => item.id}
+  items={rows}
+  keyOf={(row) => row.id}
   enabled={canChange}
-  canDrag={(item) => !saving.has(item.id)}
-  onMove={(id, { after, before }) => void save(id, after)}
-  renderRow={(item) => <ItemRow item={item} />}
-  end={<NoneRow />}
+  canDrag={(row) => row.id !== saving}
+  onMove={(id, { after }) => void save(id, after)}
+  renderRow={(row) => <ListRow label={row.label} />}
+  end={<Row />}
 />
 ```
 
