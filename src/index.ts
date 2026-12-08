@@ -24,6 +24,7 @@ export { BlockHandle, blockAtY, type BlockHandleProps, type BlockHandleEditing, 
 export { Button, type ButtonAction, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button'
 export { Card, type CardAttention, type CardFill, type CardHover, type CardProps } from './Card'
 export { Checkbox, type CheckboxProps } from './Checkbox'
+export { RadioGroup, type RadioGroupOption, type RadioGroupProps } from './RadioGroup'
 export { Chip, type ChipProps, type ChipType } from './Chip'
 export {
   CommandPalette,
