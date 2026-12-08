@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.135.0 — 2026-12-08
+## 0.136.0 — 2026-12-08
 
 From Peek's New team, which now asks who can see a team (PRI-4; the private-team prototype Miky approved on 7
 December: "radio buttons between different options with something default").
@@ -12,6 +12,19 @@ RadioGroup for a Base UI radio, a `role="radio"` or `radiogroup`, and an `<input
 part before.
 
 **Checkbox**: its row's hover look is now shared with RadioGroup's (`looks.ts`); nothing changes on screen.
+
+## 0.135.0 — 2026-12-08
+
+From Ship's milestones and Peek's topic files (ISSU-8, Miky, 7 December): two copies of the same drag-to-reorder,
+drawn slightly differently. Ship's drop line was a row of its own, so the rows moved apart while dragging, and it
+showed at the place just below the dragged row, where a drop moves nothing.
+
+**SortableRows** (new): rows a person drags into a new order. A 2px accent line, the editor's drop colour, sits in the
+middle of the gap where the row lands, without moving the rows; the carried row fades; there is no line, and no
+`onMove`, where a drop would move nothing; only the list's own rows land (a file from the desktop, text, or a row of
+another list does not). The row keeps the app's look (a grip, a card dragged whole). `end` is a last place a drop puts
+the row last in; `canDrag` keeps a row being saved still. Ship `src/components/MilestonesSection.tsx` and Peek
+`src/components/TopicFiles.tsx` move onto it in their own PRs. No keyboard move and no touch drag.
 
 ## 0.134.1 — 2026-12-05
 

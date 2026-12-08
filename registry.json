@@ -4,9 +4,9 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.135.0",
-    "exports": 266,
-    "typeExports": 283,
+    "packageVersion": "0.136.0",
+    "exports": 267,
+    "typeExports": 286,
     "files": null
   },
   "storybook": {
@@ -11749,6 +11749,100 @@
       "docsId": "writing-composertriggers--docs",
       "storyId": "writing-composertriggers--default",
       "docPage": null,
+      "app": null,
+      "looks": []
+    },
+    {
+      "name": "SortableRows",
+      "repo": "estiva-ui",
+      "kind": "component",
+      "importPath": "@estiva-app/ui",
+      "sourceFile": "src/SortableRows.tsx",
+      "purpose": "Rows a person drags into a new order: a line in the gap shows where the row lands, and the row fades while it is carried.",
+      "purposeFrom": "page",
+      "props": [
+        {
+          "name": "items",
+          "takes": "readonly T[]",
+          "required": true,
+          "note": null
+        },
+        {
+          "name": "keyOf",
+          "takes": "a handler",
+          "required": true,
+          "note": "A stable key for each item; `onMove` names rows by it."
+        },
+        {
+          "name": "renderRow",
+          "takes": "a handler",
+          "required": true,
+          "note": "The row as the app draws it. `dragging` is true while this row is the one being dragged (the part already fades it)."
+        },
+        {
+          "name": "onMove",
+          "takes": "a handler",
+          "required": true,
+          "note": "A row was dropped at a new place. Never called for a drop where the row already is."
+        },
+        {
+          "name": "enabled",
+          "takes": "true/false",
+          "required": false,
+          "note": "Off: no row drags — a list the reader can't change."
+        },
+        {
+          "name": "canDrag",
+          "takes": "a handler",
+          "required": false,
+          "note": "A row that can't move right now (one being saved): it does not drag, and a link inside it still drags as a link."
+        },
+        {
+          "name": "gap",
+          "takes": "SortableGap",
+          "required": false,
+          "note": "The space between rows, px: none for rows that touch, 12 for cards."
+        },
+        {
+          "name": "end",
+          "takes": "anything",
+          "required": false,
+          "note": "A last row that is not dragged and takes a drop below the rows: the items in no group, say."
+        },
+        {
+          "name": "as",
+          "takes": "ul | div",
+          "required": false,
+          "note": "`ul` for a list of `li` rows; `div` otherwise."
+        },
+        {
+          "name": "className",
+          "takes": "text",
+          "required": false,
+          "note": null
+        },
+        {
+          "name": "aria-label",
+          "takes": "text",
+          "required": false,
+          "note": null
+        }
+      ],
+      "variants": [
+        {
+          "prop": "as",
+          "values": [
+            "ul",
+            "div"
+          ]
+        }
+      ],
+      "ownsBehaviours": [],
+      "status": "stable",
+      "migrationStage": null,
+      "docsId": "page-structure-sortablerows--docs",
+      "storyId": "page-structure-sortablerows--rows",
+      "docPage": "src/SortableRows.mdx",
       "app": null,
       "looks": []
     },
