@@ -366,7 +366,7 @@ describe('editing', () => {
 
   it('a refusal reopened with nothing in the box does not say the changes are still there', () => {
     render(<Box edit={{ body: { type: 'doc', content: [{ type: 'paragraph' }] }, refused: 'rate-limited: slow down', onSave: async () => ({ accepted: true }), onCancel: () => {} }} />)
-    expect(screen.getByText('Not saved: too many at once, try again in a moment.')).toBeTruthy()
+    expect(screen.getByText('Not saved: wait a moment, then try again.')).toBeTruthy()
   })
 
   it('/ offers Upload and no Urgent in an edit whose save writes files', async () => {
@@ -437,7 +437,7 @@ describe('editing', () => {
 
   it('an edit the app reopens after a refusal says why under it as it opens', () => {
     render(<Box edit={{ body, refused: 'rate-limited: slow down', onSave: async () => ({ accepted: true }), onCancel: () => {} }} />)
-    expect(screen.getByText('Not saved: too many at once, try again in a moment. Your changes are still in the box.')).toBeTruthy()
+    expect(screen.getByText('Not saved: wait a moment, then try again. Your changes are still in the box.')).toBeTruthy()
     expect(editorOf().getText()).toBe('Said before')
   })
 })
