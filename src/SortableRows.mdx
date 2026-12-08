@@ -1,0 +1,79 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks'
+import * as Stories from './SortableRows.stories'
+
+<Meta of={Stories} />
+
+# SortableRows
+
+Rows a person drags into a new order: a line in the gap shows where the row lands, and the row fades while it is carried.
+
+<Canvas of={Stories.Rows} />
+
+## When
+
+- **Rows that touch**, a grip on each that shows on hover: the line sits on
+  the seam between two rows, without pushing them apart.
+- **Cards dragged whole**, with no grip, so they keep their alignment
+  (`gap={12}`): the line sits in the middle of the gap.
+
+<Canvas of={Stories.Cards} />
+
+- **A last place that is not a row** (`end`), drawn after the rows: a drop
+  on it puts the row last.
+
+<Canvas of={Stories.WithALastPlace} />
+
+- **A list the reader can't change** (`enabled={false}`): nothing drags.
+
+<Canvas of={Stories.ReadOnly} />
+
+## When not
+
+- Blocks in a document → **BlockHandle**, whose line is the same colour.
+- An order the person does not choose (by date, by status) → **ListTable**;
+  nothing drags there.
+
+## How
+
+```tsx
+import { SortableRows } from '@estiva-app/ui'
+
+<SortableRows
+  as="ul"
+  aria-label="Items"
+  items={items}
+  keyOf={(item) => item.id}
+  enabled={canChange}
+  canDrag={(item) => !saving.has(item.id)}
+  onMove={(id, { after, before }) => void save(id, after)}
+  renderRow={(item) => <ItemRow item={item} />}
+  end={<NoneRow />}
+/>
+```
+
+- `onMove` names the row and the rows either side of its new place
+  (`null` at an end). It is never called for a drop where the row already
+  is. The part does not reorder `items`: write the move, and hand back the
+  new order.
+- Only its own rows land. A file from the desktop, a link or text dragged
+  from elsewhere, or a row of another SortableRows, is not taken; a row
+  dropped into a text box is no text.
+- A row that can't move now (`canDrag` false) does not drag, and a link
+  inside it still drags as a link.
+- The row's look is yours: draw the grip in the row, if it has one.
+- **Gaps, plainly:** there is no keyboard move and no touch drag; give the
+  row a Move up / Move down in its menu where the keyboard must reach it.
+
+## What it owns
+
+It does these by itself. Write none of them around it.
+
+| It does | So you never write | Refused when written by hand |
+|---|---|---|
+| Shows one line in the gap where the row lands, none where it already is | a drop line, or a row inserted to draw one |  |
+| Fades the row being carried | an opacity of your own while dragging |  |
+| Takes only its own rows | a check of the drag's type |  |
+
+## Props
+
+<Controls of={Stories.Rows} />
