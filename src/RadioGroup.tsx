@@ -5,6 +5,33 @@ import { cn } from './cn'
 import { useFormBusy } from './formBusy'
 import { CHOICE_ROW_HOVER_CLASSES } from './looks'
 
+/** One option of a RadioGroup. */
+export interface RadioGroupOption<V extends string> {
+  value: V
+  /** The option's name: "Open", "Private". */
+  label: string
+  /** One line saying what choosing it means: "Anyone can join." Required: options that need no line are a Select. */
+  description: string
+}
+
+export interface RadioGroupProps<V extends string> {
+  value: V
+  onChange: (value: V) => void
+  options: readonly RadioGroupOption<V>[]
+  disabled?: boolean
+  'aria-label'?: string
+  className?: string
+}
+
+const ROW_CLASSES = 'flex items-start gap-3 px-3 py-2 rounded-lg transition-colors'
+
+const circleClasses = (disabled: boolean) =>
+  cn(
+    'mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong transition-colors',
+    'data-[checked]:border-accent-primary',
+    disabled && 'opacity-50 pointer-events-none',
+  )
+
 /**
  * A choice between two or three named options, each with one line saying what
  * it means, and one always chosen — the default already picked (Miky, 7
@@ -27,32 +54,6 @@ import { CHOICE_ROW_HOVER_CLASSES } from './looks'
  * When to use it instead of a Select: the options are few, each needs its line
  * to be chosen well, and seeing them side by side is the point (Choosing.mdx).
  */
-export interface RadioGroupOption<V extends string> {
-  value: V
-  /** The option's name: "Open", "Private". */
-  label: string
-  /** One line saying what choosing it means: "Anyone can join." */
-  description?: string
-}
-
-export interface RadioGroupProps<V extends string> {
-  value: V
-  onChange: (value: V) => void
-  options: readonly RadioGroupOption<V>[]
-  disabled?: boolean
-  'aria-label'?: string
-  className?: string
-}
-
-const ROW_CLASSES = 'flex items-start gap-3 px-3 py-2 rounded-lg transition-colors'
-
-const circleClasses = (disabled: boolean) =>
-  cn(
-    'mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong transition-colors',
-    'data-[checked]:border-accent-primary',
-    disabled && 'opacity-50 pointer-events-none',
-  )
-
 export function RadioGroup<V extends string>({ value, onChange, options, disabled: ownDisabled = false, className, ...aria }: RadioGroupProps<V>) {
   const formBusy = useFormBusy()
   const disabled = ownDisabled || formBusy
@@ -80,7 +81,7 @@ function RadioRow<V extends string>({ option, disabled }: { option: RadioGroupOp
       <Radio.Root
         value={option.value}
         aria-labelledby={`${id}-name`}
-        {...(option.description ? { 'aria-describedby': `${id}-line` } : {})}
+        aria-describedby={`${id}-line`}
         className={circleClasses(disabled)}
       >
         <Radio.Indicator className="size-2 rounded-full bg-accent-primary" />
@@ -89,11 +90,9 @@ function RadioRow<V extends string>({ option, disabled }: { option: RadioGroupOp
         <span id={`${id}-name`} className="text-body-2 text-text-primary">
           {option.label}
         </span>
-        {option.description && (
-          <span id={`${id}-line`} className="text-body-2 text-text-secondary">
-            {option.description}
-          </span>
-        )}
+        <span id={`${id}-line`} className="text-body-2 text-text-secondary">
+          {option.description}
+        </span>
       </span>
     </label>
   )

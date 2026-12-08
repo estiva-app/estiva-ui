@@ -9,6 +9,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RadioGroup } from './RadioGroup'
 import { Field } from './Field'
+import { FormBusyContext } from './formBusy'
 
 afterEach(cleanup)
 
@@ -38,14 +39,19 @@ describe('RadioGroup', () => {
     expect(onChange).toHaveBeenCalledWith('private')
   })
 
-  it('moves and chooses with the arrow keys', async () => {
+  it.each([
+    ['ArrowDown', 'open', 'private'],
+    ['ArrowRight', 'open', 'private'],
+    ['ArrowUp', 'private', 'open'],
+    ['ArrowLeft', 'private', 'open'],
+  ] as const)('moves and chooses with %s, from %s to %s', async (key, from, to) => {
     const user = userEvent.setup()
     const onChange = vi.fn()
-    render(<RadioGroup value="open" onChange={onChange} options={OPTIONS} aria-label="Who can see it" />)
+    render(<RadioGroup value={from} onChange={onChange} options={OPTIONS} aria-label="Who can see it" />)
     await user.tab()
     expect(document.activeElement?.getAttribute('aria-checked')).toBe('true')
-    await user.keyboard('{ArrowDown}')
-    expect(onChange).toHaveBeenCalledWith('private')
+    await user.keyboard(`{${key}}`)
+    expect(onChange).toHaveBeenCalledWith(to)
   })
 
   it('is named by the label of the kit Field around it', () => {
@@ -61,6 +67,18 @@ describe('RadioGroup', () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<RadioGroup value="open" onChange={onChange} options={OPTIONS} aria-label="Who can see it" disabled />)
+    await user.click(screen.getByText('Private'))
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('takes no choice while the form around it is sending', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(
+      <FormBusyContext.Provider value={true}>
+        <RadioGroup value="open" onChange={onChange} options={OPTIONS} aria-label="Who can see it" />
+      </FormBusyContext.Provider>,
+    )
     await user.click(screen.getByText('Private'))
     expect(onChange).not.toHaveBeenCalled()
   })

@@ -31,9 +31,6 @@ export const Three: Story = {
   args: { options: [...OPTIONS, { value: 'three', label: 'Item three', description: 'What choosing item three means.' }] },
 }
 
-/** Names only, when the names say enough. */
-export const NamesOnly: Story = { args: { options: OPTIONS.map(({ value, label }) => ({ value, label })) } }
-
 export const Disabled: Story = { args: { disabled: true } }
 
 /** In a form: the Field's label names the group. */
