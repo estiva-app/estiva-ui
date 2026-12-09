@@ -236,8 +236,8 @@ export interface CommentBoxProps {
   /** A row inside the box, 12px over the words: small `Tabs` choosing what is written. Not on an edit. */
   top?: ReactNode
   /**
-   * Only these people read what is written here, `name` saying who they are ("Leadership"): a mention of anyone else
-   * draws a line in the box, "Juan Foley isn't in Leadership and won't see this.", in a send and in an edit. Nothing is
+   * Only these people read what is written here, `name` saying who they are ("Group one"): a mention of anyone else
+   * draws a line in the box, "Person two isn't in Group one and won't see this.", in a send and in an edit. Nothing is
    * refused: it still sends. Unknown `members` (still being read, or a read that failed) warn of nobody.
    */
   readers?: { name: string; members?: ReadonlySet<string> }
@@ -569,11 +569,14 @@ function useMentionedOutside(editor: Editor, members: ReadonlySet<string> | unde
     const read = () => {
       const found: string[] = []
       if (members) {
+        // Each person once, by key: two people of one name are two.
+        const seen = new Set<string>()
         editor.state.doc.descendants((node) => {
           if (node.type.name !== 'mention' && node.type.name !== 'urgentMention') return
           const pubkey = node.attrs.pubkey as string | null | undefined
-          const label = String(node.attrs.label ?? '')
-          if (pubkey && !members.has(pubkey) && !found.includes(label)) found.push(label)
+          if (!pubkey || members.has(pubkey) || seen.has(pubkey)) return
+          seen.add(pubkey)
+          found.push(String(node.attrs.label ?? '').trim() || 'Someone')
         })
       }
       setNames((was) => (was.join('\n') === found.join('\n') ? was : found.length ? found : NOBODY))
@@ -723,7 +726,13 @@ function OpenCommentBox({
 
   // The people mentioned whom `readers` leaves out, said in the box's top row as it is typed in.
   const outside = useMentionedOutside(editor, readers?.members)
-  const outsideRow = readers && outside.length > 0 ? <p className="text-caption text-text-secondary">{outsideLine(outside, readers.name)}</p> : undefined
+  const outsideRow =
+    readers && outside.length > 0 ? (
+      // Said as it appears, to someone who cannot see it come.
+      <p role="status" className="text-caption text-text-secondary">
+        {outsideLine(outside, readers.name)}
+      </p>
+    ) : undefined
 
   const handOut = useRef(onEditor)
   handOut.current = onEditor

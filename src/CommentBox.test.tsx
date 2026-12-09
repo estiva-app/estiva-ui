@@ -832,6 +832,12 @@ describe('what an app adds around the box', () => {
       expect(line()).toBe("Juan Foley and Eva Novak aren't in Leadership and won't see this.")
     })
 
+    it('names two people of one name as two, and one with no name as Someone', async () => {
+      render(<Box readers={{ name: 'Leadership', members: new Set([IN]) }} />)
+      await put([mention(OUT, 'Alex'), mention('d'.repeat(64), 'Alex'), mention('e'.repeat(64), '')])
+      expect(line()).toBe("Alex, Alex and Someone aren't in Leadership and won't see this.")
+    })
+
     it('warns of nobody until the members are known, and reads the box again when they arrive', async () => {
       const { rerender } = render(<Box readers={{ name: 'Leadership' }} />)
       await put([mention(OUT, 'Juan Foley')])
