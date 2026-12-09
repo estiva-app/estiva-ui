@@ -222,7 +222,7 @@ function savedLines(value: string): string[] {
   return lines
 }
 
-type Bench = Pick<DocumentEditorProps, 'readOnly' | 'upload' | 'linkChips' | 'readMarkdown'> & {
+type Bench = Pick<DocumentEditorProps, 'readOnly' | 'upload' | 'linkChips' | 'readMarkdown' | 'selectionActions'> & {
   /** The app's `[` and `@`. */
   lists?: boolean
   /** Comments on a selection, as the app switches them on. */
@@ -353,6 +353,37 @@ function Workbench({ lists = true, comments = false, rows = false, readOnly = fa
 /** `[`, `/`, `@`, comments on a selection, and the handle's Copy link and Comment. */
 export const WithComments: Story = {
   render: () => <Workbench comments rows linkChips={linkChips} readMarkdown={readMarkdown} />,
+}
+
+/** An app's own button in the selection strip that opens a menu, after Comment: each row reads the selection. */
+export const WithSelectionMenu: Story = {
+  render: () => <SelectionMenuWorkbench />,
+}
+
+function SelectionMenuWorkbench() {
+  const [picked, setPicked] = useState('')
+  const row = (label: string) => (editor: Editor) => {
+    const { from, to } = editor.state.selection
+    setPicked(`${label}: “${editor.state.doc.textBetween(from, to)}”`)
+  }
+  const selectionActions = [
+    {
+      label: 'Move to…',
+      icon: <IconSquareRounded size={16} stroke={1.5} />,
+      menu: (editor: Editor) => (
+        <>
+          <MenuItem label="Item one" onClick={() => row('Item one')(editor)} />
+          <MenuItem label="Item two" onClick={() => row('Item two')(editor)} />
+        </>
+      ),
+    },
+  ]
+  return (
+    <div className="flex flex-col gap-4">
+      <Workbench comments selectionActions={selectionActions} />
+      <p className="text-body-2 text-text-secondary" data-testid="picked">{picked}</p>
+    </div>
+  )
 }
 
 /**

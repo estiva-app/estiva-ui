@@ -333,6 +333,8 @@ export interface PassageMark {
   /** The words, as a comment's. Absent: the whole blocks. */
   quote?: CommentQuote
   tone: PassageTone
+  /** Drawn as a hint: a dotted line under its words, no wash, a half-strength edge (one the reader has not opened). */
+  faint?: boolean
 }
 
 const passageMarksKey = new PluginKey<readonly PassageMark[]>('passageMarks')
@@ -344,6 +346,8 @@ const passageMarksKey = new PluginKey<readonly PassageMark[]>('passageMarks')
 const EDGE = 'relative after:pointer-events-none after:absolute after:inset-y-0 after:-right-2 after:w-0.5 after:rounded-full'
 /** The comment's wash, without its pointer: a mark opens from its margin button, never from its words. */
 const PASSAGE_WASH = COMMENT_HIGHLIGHT_CLASSES.rest.replace('cursor-pointer ', '')
+/** A mark the reader has not opened yet: a dotted line under its words, no wash (the approved story's hint). */
+const PASSAGE_HINT = 'underline decoration-dotted decoration-border-strong underline-offset-4'
 const PASSAGE_EDGE_CLASSES: Record<PassageTone, string> = {
   warning: `${EDGE} after:bg-warning-default`,
   info: `${EDGE} after:bg-info-default`,
@@ -367,26 +371,28 @@ function passageMarksPlugin() {
         const places = placesIn(state.doc)
         const drawn: Decoration[] = []
         // One decoration per block, whatever number of marks it carries: two on one node would fight over its class.
-        const blocks = new Map<number, { end: number; tones: Set<PassageTone>; ids: string[]; whole: boolean }>()
+        const blocks = new Map<number, { end: number; tones: Set<PassageTone>; ids: string[]; whole: boolean; full: boolean }>()
         for (const mark of marks) {
           const place = placeOf(state.doc, mark, places)
           if (place.state === 'detached') continue
           // Reworded words keep the mark on its blocks: its edge, no wash (a passage reworded is not gone).
-          if (place.state === 'resolved' && place.words) drawn.push(Decoration.inline(place.from, place.to, { class: PASSAGE_WASH }))
+          if (place.state === 'resolved' && place.words) drawn.push(Decoration.inline(place.from, place.to, { class: mark.faint ? PASSAGE_HINT : PASSAGE_WASH }))
           // The edge goes on every block of the run, whatever words are washed inside it.
-          const whole = place.state === 'resolved' && !place.words
+          const whole = place.state === 'resolved' && !place.words && !mark.faint
           for (const block of runIn(state.doc, places, mark.blocks) ?? []) {
-            const at = blocks.get(block.pos) ?? { end: block.pos + block.node.nodeSize, tones: new Set<PassageTone>(), ids: [], whole: false }
+            const at = blocks.get(block.pos) ?? { end: block.pos + block.node.nodeSize, tones: new Set<PassageTone>(), ids: [], whole: false, full: false }
             at.tones.add(mark.tone)
             at.ids.push(mark.id)
             at.whole ||= whole
+            at.full ||= !mark.faint
             blocks.set(block.pos, at)
           }
         }
         for (const [pos, at] of blocks) {
           // Marks of different tones on one block: the neutral edge, as the margin's count button is.
           const tone = at.tones.size === 1 ? [...at.tones][0] : 'neutral'
-          drawn.push(Decoration.node(pos, at.end, { class: `${PASSAGE_EDGE_CLASSES[tone]}${at.whole ? ` ${PASSAGE_WASH}` : ''}`, 'data-passage-mark': at.ids.join(' ') }))
+          // Every mark on it faint: the edge at half strength.
+          drawn.push(Decoration.node(pos, at.end, { class: `${PASSAGE_EDGE_CLASSES[tone]}${at.full ? '' : ' after:opacity-50'}${at.whole ? ` ${PASSAGE_WASH}` : ''}`, 'data-passage-mark': at.ids.join(' ') }))
         }
         return drawn.length ? DecorationSet.create(state.doc, drawn) : null
       },

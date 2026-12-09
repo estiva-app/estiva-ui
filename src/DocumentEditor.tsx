@@ -28,7 +28,7 @@ import { EDITOR_SELECTION_CLASSES } from './looks'
 import { ReferenceMenu, ReferenceMenuView, isReferenceMenuOpen } from './ReferenceMenu'
 import { richTextClassName } from './RichText'
 import { SectionLabel } from './SectionLabel'
-import { KeptSelection, SelectionToolbar } from './SelectionToolbar'
+import { KeptSelection, SelectionToolbar, type SelectionAction } from './SelectionToolbar'
 import { isSuggestionOpen } from './suggestionPopup'
 
 /**
@@ -137,6 +137,8 @@ export interface DocumentEditorProps {
   table?: boolean
   /** Comment on what is selected: the selection strip's Comment, and the comment highlights. Without it, neither. */
   onCommentOnSelection?: (anchor: SelectionAnchor) => void
+  /** The app's own buttons in the selection strip, after Comment ("Mark as…"); each reads the selection itself. */
+  selectionActions?: readonly SelectionAction[]
   /** The app's rows in a block's handle menu, after the editing ones: Copy link, Comment. */
   blockRows?: (block: HandleBlock) => ReactNode
   /**
@@ -360,6 +362,7 @@ export function DocumentEditor({
   readMarkdown,
   table = true,
   onCommentOnSelection,
+  selectionActions,
   blockRows,
   referenceView,
   attachmentView,
@@ -761,17 +764,17 @@ export function DocumentEditor({
         )}
       </EditorBlockHandle>
       {/* Read only with comments off, the strip would have nothing in it: no strip. */}
-      {(!readOnly || onCommentOnSelection) && <SelectionToolbar
+      {(!readOnly || onCommentOnSelection || !!selectionActions?.length) && <SelectionToolbar
         editor={editor}
         marks={readOnly ? [] : ['bold', 'italic', 'underline', 'code']}
         link={!readOnly}
-        actions={
-          onCommentOnSelection
+        actions={[
+          ...(onCommentOnSelection
             ? [
                 {
                   label: 'Comment',
                   icon: <IconMessagePlus size={16} stroke={1.5} />,
-                  run: (ed) => {
+                  run: (ed: Parameters<NonNullable<SelectionAction['run']>>[0]) => {
                     const anchor = anchorOfSelection(ed)
                     if (!anchor) return
                     // The draft's highlight keeps what is selected marked; the selection itself can go.
@@ -780,8 +783,9 @@ export function DocumentEditor({
                   },
                 },
               ]
-            : []
-        }
+            : []),
+          ...(selectionActions ?? []),
+        ]}
       />}
       <ReferenceMenuView editor={editor} />
       {/* Always there, so `/` → File, made as the editor opened, has a dialog to open even if `upload` came and went. */}

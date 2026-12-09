@@ -5,6 +5,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { IconBold, IconCode, IconItalic, IconLink, IconUnderline } from '@tabler/icons-react'
 import { Form } from './Form'
+import { Menu } from './Menu'
 import { Popover } from './Popover'
 import { TextInput } from './TextInput'
 import { Toolbar, ToolbarButton, ToolbarSeparator } from './Toolbar'
@@ -244,13 +245,20 @@ export interface SelectionAction {
   /** The keys that do the same, shown in the tooltip ("Mod-Shift-M"). */
   keys?: string
   /** What it does, with the selection as it is. */
-  run: (editor: Editor) => void
+  run?: (editor: Editor) => void
+  /**
+   * Or a menu the button opens, its rows drawn as the selection stands ("Mark as… ▸" and its choices). A row reads
+   * the selection itself when picked, and the strip then closes, as it does for `run`.
+   */
+  menu?: (editor: Editor) => ReactNode
 }
 
 export function SelectionToolbar({ editor, marks = ['bold', 'italic', 'underline'], link = false, children, actions = [] }: SelectionToolbarProps) {
   /** The selection's top edge and horizontal centre; the face decides the rest. */
   const [anchor, setAnchor] = useState<{ top: number; centre: number } | null>(null)
   const [mode, setMode] = useState<Mode>('marks')
+  /** The action whose menu is open, held here: the strip re-renders on every transaction. */
+  const [menuOpen, setMenuOpen] = useState<string | null>(null)
   const [url, setUrl] = useState('')
   // Re-render as marks turn on and off while the caret moves through the
   // selection, so the pressed states stay honest.
@@ -268,6 +276,9 @@ export function SelectionToolbar({ editor, marks = ['bold', 'italic', 'underline
   useEffect(() => {
     modeRef.current = mode
   }, [mode])
+  // An action's menu is open: it has the focus, as the field does, and the editor's blur and transactions stand down
+  // until it closes. A ref, so the blur that opening it causes already reads it.
+  const menuOn = useRef(false)
   // Read by `settle`, which is bound once: words already a link open the field only when there is one.
   const linkOn = useRef(link)
   linkOn.current = link
@@ -276,6 +287,8 @@ export function SelectionToolbar({ editor, marks = ['bold', 'italic', 'underline
     clearTimeout(timer.current)
     draft.current = null
     if (editor) releaseSelection(editor)
+    menuOn.current = false
+    setMenuOpen(null)
     setAnchor(null)
     setMode('marks')
   }, [editor])
@@ -302,7 +315,7 @@ export function SelectionToolbar({ editor, marks = ['bold', 'italic', 'underline
     // Keeping the selection drawn is itself a transaction, which schedules
     // this; by then the field has the focus, and reading `hasFocus()` here
     // would close it.
-    if (modeRef.current === 'link') return
+    if (modeRef.current === 'link' || menuOn.current) return
     const { state, view } = editor
     const { empty, from, to } = state.selection
     if (empty || from === to || !view.hasFocus() || pointerDown.current) {
@@ -330,7 +343,7 @@ export function SelectionToolbar({ editor, marks = ['bold', 'italic', 'underline
     const schedule = () => {
       // The field owns the keyboard and the focus; the editor's own events
       // stand down until it closes.
-      if (modeRef.current === 'link') return
+      if (modeRef.current === 'link' || menuOn.current) return
       setTick((t) => t + 1)
       clearTimeout(timer.current)
       // A collapsed selection hides at once — waiting to hide is what made the
@@ -344,7 +357,7 @@ export function SelectionToolbar({ editor, marks = ['bold', 'italic', 'underline
 
     // The field taking focus is the one blur that must not hide us.
     const onBlur = () => {
-      if (modeRef.current !== 'link') hide()
+      if (modeRef.current !== 'link' && !menuOn.current) hide()
     }
 
     // Only a press *inside the editor* starts a selection. A press on the
@@ -507,22 +520,57 @@ export function SelectionToolbar({ editor, marks = ['bold', 'italic', 'underline
           {children}
           {/* Between the marks and the app's buttons: with no mark or Link before them (read only), nothing to part. */}
           {actions.length > 0 && (marks.length > 0 || link || children) && <ToolbarSeparator />}
-          {actions.map((action) => (
-            <ToolbarButton
-              key={action.label}
-              aria-label={action.label}
-              tooltip={action.label}
-              tooltipShortcut={action.keys ? shortcutLabel(action.keys) : undefined}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                // Closing first: it lets go of a kept selection, which the action may want to keep.
-                hide()
-                action.run(editor)
-              }}
-            >
-              {action.icon}
-            </ToolbarButton>
-          ))}
+          {actions.map((action) =>
+            action.menu ? (
+              <Menu
+                key={action.label}
+                // A row picked (or the menu dismissed) closes the strip, as a plain action does: the row has read the
+                // selection by then.
+                open={menuOpen === action.label}
+                onOpenChange={(next, reason) => {
+                  menuOn.current = next
+                  setMenuOpen(next ? action.label : null)
+                  // The words stay drawn while the menu has the focus.
+                  if (next) {
+                    if (editor) keepSelection(editor)
+                    return
+                  }
+                  hide()
+                  // A row picked has acted on the words: the caret goes past them, and the strip stays closed.
+                  // Dismissed, the words stay selected and the strip comes back on them.
+                  if (reason === 'item-press' && editor && !editor.isDestroyed) editor.chain().focus().setTextSelection(editor.state.selection.to).run()
+                  else editor?.commands.focus()
+                }}
+                trigger={
+                  <ToolbarButton
+                    aria-label={action.label}
+                    tooltip={action.label}
+                    tooltipShortcut={action.keys ? shortcutLabel(action.keys) : undefined}
+                    onMouseDown={(e) => e.preventDefault()}
+                  >
+                    {action.icon}
+                  </ToolbarButton>
+                }
+              >
+                {action.menu(editor)}
+              </Menu>
+            ) : (
+              <ToolbarButton
+                key={action.label}
+                aria-label={action.label}
+                tooltip={action.label}
+                tooltipShortcut={action.keys ? shortcutLabel(action.keys) : undefined}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  // Closing first: it lets go of a kept selection, which the action may want to keep.
+                  hide()
+                  action.run?.(editor)
+                }}
+              >
+                {action.icon}
+              </ToolbarButton>
+            ),
+          )}
         </Toolbar>
       )}
     </Popover>

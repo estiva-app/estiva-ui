@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.138.0 — 2026-12-09
+
+**The app's own buttons in a document's selection strip, one of them a menu; and a mark drawn as a hint** (Leaf's
+Mark as…, HIGH-4). `DocumentEditor` takes `selectionActions`, drawn after Comment, and shows the strip for them on a
+locked document too. A `SelectionAction` may carry `menu(editor)` in place of `run`: its button opens a `Menu` of the
+app's rows, each reading the selection, which stays in place, when picked; the menu holds the focus without the
+strip closing under it, a row picked moves the caret past the words and closes the strip, and Escape leaves the words
+selected with the strip back on them. `Menu`'s `onOpenChange` now also passes Base UI's reason (`'item-press'`,
+`'escape-key'`, `'outside-press'`, …) as a second argument. A `PassageMark` may be `faint`: a dotted
+line under its words, no wash, and its edge at half strength while every mark on the block is faint (a mark the
+reader has not opened). Additive: no caller changes.
+
 ## 0.137.1 — 2026-12-09
 
 **CommentBox `readers`** (PRI-12: Ship's and Leaf's comment boxes warn as Peek's does). Where only some people read

@@ -99,15 +99,18 @@ describe('Menu', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
   })
 
-  it('reports opening and closing to a caller that asks', async () => {
+  it('reports opening and closing to a caller that asks, and whether it closed on a row or was dismissed', async () => {
     const user = userEvent.setup()
     const onOpenChange = vi.fn()
     render(<Basic onOpenChange={onOpenChange} />)
     await user.click(screen.getByRole('button', { name: 'Trigger' }))
     await screen.findByRole('menu')
-    expect(onOpenChange).toHaveBeenCalledWith(true)
+    expect(onOpenChange.mock.calls.at(-1)?.[0]).toBe(true)
     await user.keyboard('{Escape}')
-    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(onOpenChange.mock.calls.at(-1)).toEqual([false, 'escape-key'])
+    await user.click(screen.getByRole('button', { name: 'Trigger' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Rename' }))
+    expect(onOpenChange.mock.calls.at(-1)).toEqual([false, 'item-press'])
   })
 
   it('choosing a row runs its handler and closes the menu', async () => {

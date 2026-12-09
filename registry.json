@@ -4,7 +4,7 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.137.1",
+    "packageVersion": "0.138.0",
     "exports": 271,
     "typeExports": 291,
     "files": null
@@ -2713,7 +2713,8 @@
       "docPage": "src/CommentHighlights.mdx",
       "app": null,
       "looks": [
-        "cursor-pointer rounded-sm bg-warning-muted underline decoration-warning-default decoration-2 underline-offset-4"
+        "cursor-pointer rounded-sm bg-warning-muted underline decoration-warning-default decoration-2 underline-offset-4",
+        "underline decoration-dotted decoration-border-strong underline-offset-4"
       ]
     },
     {
@@ -4056,6 +4057,12 @@
           "takes": "a handler",
           "required": false,
           "note": "Comment on what is selected: the selection strip's Comment, and the comment highlights."
+        },
+        {
+          "name": "selectionActions",
+          "takes": "readonly SelectionAction[]",
+          "required": false,
+          "note": "The app's own buttons in the selection strip, after Comment (\"Mark as…\"); each reads the selection itself."
         },
         {
           "name": "blockRows",
@@ -7599,7 +7606,7 @@
           "name": "onOpenChange",
           "takes": "a handler",
           "required": false,
-          "note": null
+          "note": "`reason` is Base UI's: `'item-press'` when a row was picked, `'escape-key'` or `'outside-press'` when dismissed."
         },
         {
           "name": "actionsRef",
@@ -8932,7 +8939,8 @@
       "docPage": null,
       "app": null,
       "looks": [
-        "cursor-pointer rounded-sm bg-warning-muted underline decoration-warning-default decoration-2 underline-offset-4"
+        "cursor-pointer rounded-sm bg-warning-muted underline decoration-warning-default decoration-2 underline-offset-4",
+        "underline decoration-dotted decoration-border-strong underline-offset-4"
       ]
     },
     {
