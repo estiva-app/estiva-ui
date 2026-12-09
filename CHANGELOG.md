@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.137.1 — 2026-12-09
+
+**CommentBox `readers`** (PRI-12: Ship's and Leaf's comment boxes warn as Peek's does). Where only some people read
+what is written (`readers={{ name, members }}`), a mention of anyone else draws one line in the box's top row, "Juan
+Foley isn't in Leadership and won't see this." (several: "A and B aren't in…"), in a send and in an edit; the
+message still sends. Unknown `members` warn of nobody, and the box is read again when they arrive. Peek's
+`ConversationBox` draws the same line by hand today. Additive: no caller changes.
+
 ## 0.137.0 — 2026-12-09
 
 **Marked passages in a document, and controls in its margin** (Leaf's highlights drawn on their page, 589dd295).

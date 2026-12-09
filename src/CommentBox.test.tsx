@@ -801,6 +801,66 @@ describe('what an app adds around the box', () => {
     expect(bar()).toBe(true)
   })
 
+  describe('readers: a mention of someone who will not read it', () => {
+    const IN = 'b'.repeat(64)
+    const OUT = 'c'.repeat(64)
+    const mention = (pubkey: string, label: string) => ({ type: 'mention', attrs: { id: label, label, pubkey } })
+    const line = () => screen.queryByText(/won't see this\./)?.textContent ?? null
+    const put = async (content: JSONContent[]) =>
+      act(async () => {
+        editorOf().chain().focus('end').insertContent(content).run()
+      })
+
+    it("says who won't see it, still sends, and drops the line when the mention goes", async () => {
+      const send = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+      render(<Box send={send} readers={{ name: 'Leadership', members: new Set([IN]) }} />)
+      await put([mention(IN, 'Ana Duarte'), { type: 'text', text: ' and ' }])
+      expect(line()).toBeNull()
+      await put([mention(OUT, 'Juan Foley'), { type: 'text', text: ' look' }])
+      expect(line()).toBe("Juan Foley isn't in Leadership and won't see this.")
+      await press('Enter')
+      expect(send).toHaveBeenCalledTimes(1)
+      await act(async () => {
+        editorOf().commands.clearContent(true)
+      })
+      expect(line()).toBeNull()
+    })
+
+    it('names several people outside once each, an urgent mention among them', async () => {
+      render(<Box readers={{ name: 'Leadership', members: new Set([IN]) }} />)
+      await put([mention(OUT, 'Juan Foley'), { type: 'urgentMention', attrs: { id: 'd', label: 'Eva Novak', pubkey: 'd'.repeat(64) } }, mention(OUT, 'Juan Foley')])
+      expect(line()).toBe("Juan Foley and Eva Novak aren't in Leadership and won't see this.")
+    })
+
+    it('names two people of one name as two, and one with no name as Someone', async () => {
+      render(<Box readers={{ name: 'Leadership', members: new Set([IN]) }} />)
+      await put([mention(OUT, 'Alex'), mention('d'.repeat(64), 'Alex'), mention('e'.repeat(64), '')])
+      expect(line()).toBe("Alex, Alex and Someone aren't in Leadership and won't see this.")
+    })
+
+    it('warns of nobody until the members are known, and reads the box again when they arrive', async () => {
+      const { rerender } = render(<Box readers={{ name: 'Leadership' }} />)
+      await put([mention(OUT, 'Juan Foley')])
+      expect(line()).toBeNull()
+      await act(async () => {
+        rerender(<Box readers={{ name: 'Leadership', members: new Set([IN]) }} />)
+      })
+      expect(line()).toBe("Juan Foley isn't in Leadership and won't see this.")
+    })
+
+    it('warns in the edit box too', async () => {
+      const body: JSONContent = { type: 'doc', content: [{ type: 'paragraph', content: [mention(OUT, 'Juan Foley')] }] }
+      render(<Box readers={{ name: 'Leadership', members: new Set([IN]) }} edit={{ body, onSave: async () => ({ accepted: true }), onCancel: () => {} }} />)
+      expect(line()).toBe("Juan Foley isn't in Leadership and won't see this.")
+    })
+
+    it('says nothing without readers: everyone reads it', async () => {
+      render(<Box />)
+      await put([mention(OUT, 'Juan Foley')])
+      expect(line()).toBeNull()
+    })
+  })
+
   it("hands the box's editor out, so a launcher inserts into it and the words are sent; and null once it goes", async () => {
     const send = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
     let handed: Editor | null = null
