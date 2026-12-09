@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.137.0 — 2026-12-09
+
+**Marked passages in a document, and controls in its margin** (Leaf's highlights drawn on their page, 589dd295).
+`setPassageMarks(editor, marks)` draws each mark where it resolves, as a comment is placed: the comment's wash on its
+words (on the whole block when it quotes none) and a 2px edge in its tone (`warning`, `info`, `error`, `success`,
+`neutral`) beside every block of its run, on the right where the block handle is not. A reworded passage keeps its
+edge without the wash; one whose blocks are all gone is not drawn, and is again when they are back. Several on one block share one edge (neutral when their tones differ). The extension that
+draws them is `PassageMarks`, which every `DocumentEditor` carries, locked or not, so a page that takes no comment
+still shows what was marked on it. `passagePlace` says where one is. `BlockMargin` stands controls in the document's
+right margin, each level with its block's first line, placed again on every change of the text. Additive: no caller
+changes.
+
 ## 0.136.2 — 2026-12-08
 
 **DocumentEditor**: `onCommit` may answer a sentence instead of `false` ("Server busy. Try again in a moment."), and

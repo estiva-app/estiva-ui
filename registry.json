@@ -4,9 +4,9 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.136.2",
-    "exports": 267,
-    "typeExports": 287,
+    "packageVersion": "0.137.0",
+    "exports": 271,
+    "typeExports": 291,
     "files": null
   },
   "storybook": {
@@ -1059,6 +1059,38 @@
       "docsId": "writing-blocknodes--docs",
       "storyId": "writing-blocknodes--default",
       "docPage": null,
+      "app": null,
+      "looks": []
+    },
+    {
+      "name": "BlockMargin",
+      "repo": "estiva-ui",
+      "kind": "component",
+      "importPath": "@estiva-app/ui/editor",
+      "sourceFile": "src/BlockMargin.tsx",
+      "purpose": "Controls standing in a document's right margin, each level with the first line of the block it belongs to.",
+      "purposeFrom": "page",
+      "props": [
+        {
+          "name": "editor",
+          "takes": "Editor | null",
+          "required": true,
+          "note": "The document editor whose blocks the items stand beside."
+        },
+        {
+          "name": "items",
+          "takes": "readonly BlockMarginItem[]",
+          "required": true,
+          "note": null
+        }
+      ],
+      "variants": [],
+      "ownsBehaviours": [],
+      "status": "stable",
+      "migrationStage": null,
+      "docsId": "writing-blockmargin--docs",
+      "storyId": "writing-blockmargin--default",
+      "docPage": "src/BlockMargin.mdx",
       "app": null,
       "looks": []
     },
@@ -8877,6 +8909,46 @@
       "looks": []
     },
     {
+      "name": "PassageMarks",
+      "repo": "estiva-ui",
+      "kind": "component",
+      "importPath": "@estiva-app/ui/editor",
+      "sourceFile": "src/CommentHighlights.ts",
+      "purpose": "Marked passages (`setPassageMarks`), apart from the comments: a page that takes no comment (locked, archived) still draws what was marked on it.",
+      "purposeFrom": "comment",
+      "props": [],
+      "variants": [],
+      "ownsBehaviours": [],
+      "status": "stable",
+      "migrationStage": null,
+      "docsId": "writing-commenthighlights--docs",
+      "storyId": "writing-commenthighlights--default",
+      "docPage": null,
+      "app": null,
+      "looks": [
+        "cursor-pointer rounded-sm bg-warning-muted underline decoration-warning-default decoration-2 underline-offset-4"
+      ]
+    },
+    {
+      "name": "passagePlace",
+      "repo": "estiva-ui",
+      "kind": "helper",
+      "importPath": "@estiva-app/ui/editor",
+      "sourceFile": "src/CommentHighlights.ts",
+      "purpose": "Where a marked passage is now, as a comment's place.",
+      "purposeFrom": "comment",
+      "props": [],
+      "variants": [],
+      "ownsBehaviours": [],
+      "status": "stable",
+      "migrationStage": null,
+      "docsId": "writing-commenthighlights--docs",
+      "storyId": "writing-commenthighlights--default",
+      "docPage": null,
+      "app": null,
+      "looks": []
+    },
+    {
       "name": "pastedImageName",
       "repo": "estiva-ui",
       "kind": "helper",
@@ -11393,6 +11465,25 @@
       "importPath": "@estiva-app/ui/editor",
       "sourceFile": "src/CommentHighlights.ts",
       "purpose": "Draw these comments, `active` the one being read.",
+      "purposeFrom": "comment",
+      "props": [],
+      "variants": [],
+      "ownsBehaviours": [],
+      "status": "stable",
+      "migrationStage": null,
+      "docsId": "writing-commenthighlights--docs",
+      "storyId": "writing-commenthighlights--default",
+      "docPage": null,
+      "app": null,
+      "looks": []
+    },
+    {
+      "name": "setPassageMarks",
+      "repo": "estiva-ui",
+      "kind": "helper",
+      "importPath": "@estiva-app/ui/editor",
+      "sourceFile": "src/CommentHighlights.ts",
+      "purpose": "Draw these marked passages, each where it resolves now; one whose blocks are all gone is not drawn.",
       "purposeFrom": "comment",
       "props": [],
       "variants": [],

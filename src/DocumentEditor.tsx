@@ -13,7 +13,7 @@ import { Button } from './Button'
 import { Card } from './Card'
 import { cn } from './cn'
 import { CodeBlockColours } from './CodeBlockColours'
-import { CommentHighlights, anchorOfSelection, type SelectionAnchor } from './CommentHighlights'
+import { CommentHighlights, PassageMarks, anchorOfSelection, type SelectionAnchor } from './CommentHighlights'
 import { PersonReference, ReferenceTrigger, SlashCommands, formatSection, typeTrigger, type MentionPerson, type ReferenceSection, type SlashCommand, type SlashSection } from './ComposerTriggers'
 import { EditorBlockHandle, blockDropCursor } from './EditorBlockHandle'
 import { EditorTableControls } from './EditorTableControls'
@@ -909,6 +909,8 @@ export function documentExtensions({ latest, references, mentions, linkChips, ta
     ...(readMarkdown ? [PastedMarkdown.configure({ read: (text) => latest.current.readMarkdown?.(text) })] : []),
     // Where each comment is, drawn as a decoration, so a save never carries it.
     ...(comments ? [CommentHighlights] : []),
+    // What was marked on the page, drawn whether or not it takes comments.
+    PassageMarks,
     ...extensions,
   ]
 }
