@@ -5,6 +5,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { IconBold, IconCode, IconItalic, IconLink, IconUnderline } from '@tabler/icons-react'
 import { Form } from './Form'
+import { Menu } from './Menu'
 import { Popover } from './Popover'
 import { TextInput } from './TextInput'
 import { Toolbar, ToolbarButton, ToolbarSeparator } from './Toolbar'
@@ -244,7 +245,12 @@ export interface SelectionAction {
   /** The keys that do the same, shown in the tooltip ("Mod-Shift-M"). */
   keys?: string
   /** What it does, with the selection as it is. */
-  run: (editor: Editor) => void
+  run?: (editor: Editor) => void
+  /**
+   * Or a menu the button opens, its rows drawn as the selection stands ("Mark as… ▸" and its choices). A row reads
+   * the selection itself when picked; the strip stays until the selection goes.
+   */
+  menu?: (editor: Editor) => ReactNode
 }
 
 export function SelectionToolbar({ editor, marks = ['bold', 'italic', 'underline'], link = false, children, actions = [] }: SelectionToolbarProps) {
@@ -507,22 +513,40 @@ export function SelectionToolbar({ editor, marks = ['bold', 'italic', 'underline
           {children}
           {/* Between the marks and the app's buttons: with no mark or Link before them (read only), nothing to part. */}
           {actions.length > 0 && (marks.length > 0 || link || children) && <ToolbarSeparator />}
-          {actions.map((action) => (
-            <ToolbarButton
-              key={action.label}
-              aria-label={action.label}
-              tooltip={action.label}
-              tooltipShortcut={action.keys ? shortcutLabel(action.keys) : undefined}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                // Closing first: it lets go of a kept selection, which the action may want to keep.
-                hide()
-                action.run(editor)
-              }}
-            >
-              {action.icon}
-            </ToolbarButton>
-          ))}
+          {actions.map((action) =>
+            action.menu ? (
+              <Menu
+                key={action.label}
+                trigger={
+                  <ToolbarButton
+                    aria-label={action.label}
+                    tooltip={action.label}
+                    tooltipShortcut={action.keys ? shortcutLabel(action.keys) : undefined}
+                    onMouseDown={(e) => e.preventDefault()}
+                  >
+                    {action.icon}
+                  </ToolbarButton>
+                }
+              >
+                {action.menu(editor)}
+              </Menu>
+            ) : (
+              <ToolbarButton
+                key={action.label}
+                aria-label={action.label}
+                tooltip={action.label}
+                tooltipShortcut={action.keys ? shortcutLabel(action.keys) : undefined}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  // Closing first: it lets go of a kept selection, which the action may want to keep.
+                  hide()
+                  action.run?.(editor)
+                }}
+              >
+                {action.icon}
+              </ToolbarButton>
+            ),
+          )}
         </Toolbar>
       )}
     </Popover>

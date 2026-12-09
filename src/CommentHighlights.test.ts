@@ -174,6 +174,18 @@ describe('setPassageMarks', () => {
     expect(marked(e, 'm')).toEqual(['alpha gamma'])
   })
 
+  it('draws a mark the reader has not opened as a dotted line under its words, not washed, until it is drawn in full', () => {
+    const e = open()
+    const dotted = () => [...e.view.dom.querySelectorAll('.decoration-dotted')].map((n) => n.textContent)
+    const washed = () => [...e.view.dom.querySelectorAll('span[class]')].filter((n) => !n.classList.contains('decoration-dotted')).map((n) => n.textContent)
+    setPassageMarks(e, [{ id: 'm', blocks: ['p1'], quote: { start: 'beta' }, tone: 'info', faint: true }])
+    expect(dotted()).toEqual(['beta'])
+    expect(washed()).toEqual([])
+    setPassageMarks(e, [{ id: 'm', blocks: ['p1'], quote: { start: 'beta' }, tone: 'info' }])
+    expect(dotted()).toEqual([])
+    expect(washed()).toEqual(['beta'])
+  })
+
   it('draws no mark whose blocks were all cut, and draws it again when they are back', () => {
     const e = open()
     setPassageMarks(e, [{ id: 'm', blocks: ['p1'], tone: 'warning' }])
