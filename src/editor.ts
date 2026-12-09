@@ -30,6 +30,8 @@ export { InlineText, type InlineTextProps, type InlineTextHandle } from './Inlin
 export {
   CommentHighlights,
   setCommentAnchors,
+  setPassageMarks,
+  passagePlace,
   commentPlace,
   commentElement,
   anchorOfSelection,
@@ -38,8 +40,11 @@ export {
   type CommentHighlightsOptions,
   type CommentPlace,
   type CommentQuote,
+  type PassageMark,
+  type PassageTone,
   type SelectionAnchor,
 } from './CommentHighlights'
+export { BlockMargin, type BlockMarginItem, type BlockMarginProps } from './BlockMargin'
 export { PastedImages, pastedImages, pastedImageName, type PastedImagesOptions, type ClipboardSource } from './PastedImages'
 export { PastedMarkdown, type PastedMarkdownOptions } from './PastedMarkdown'
 export { CodeBlockColours } from './CodeBlockColours'

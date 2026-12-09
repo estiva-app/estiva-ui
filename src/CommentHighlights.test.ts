@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { BlockId, ReferenceNode } from './BlockNodes'
-import { CommentHighlights, anchorOfSelection, commentPlace } from './CommentHighlights'
+import { CommentHighlights, anchorOfSelection, commentPlace, setPassageMarks } from './CommentHighlights'
 
 let editor: Editor | undefined
 
@@ -150,5 +150,26 @@ describe('commentPlace', () => {
   it('picks the repeated words whose context matches', () => {
     const e = open([paragraph('p1', 'see it, then see it again')])
     expect(commentPlace(e, { id: 'c', blocks: ['p1'], quote: { start: 'see it', suffix: ' again' } })).toEqual({ state: 'resolved', from: 14, to: 20, words: true })
+  })
+})
+
+describe('setPassageMarks', () => {
+  const marked = (e: Editor, id: string) => [...e.view.dom.querySelectorAll(`[data-passage-mark="${id}"]`)].map((n) => n.textContent)
+
+  it('draws a mark beside the blocks of its words, and keeps it when the words were reworded', () => {
+    const e = open()
+    setPassageMarks(e, [{ id: 'm', blocks: ['p1'], quote: { start: 'beta' }, tone: 'info' }])
+    expect(marked(e, 'm')).toEqual(['alpha beta gamma'])
+    e.commands.setContent({ type: 'doc', content: [paragraph('p1', 'alpha gamma'), paragraph('p2', 'delta epsilon')] })
+    expect(marked(e, 'm')).toEqual(['alpha gamma'])
+  })
+
+  it('draws no mark whose blocks were all cut, and draws it again when they are back', () => {
+    const e = open()
+    setPassageMarks(e, [{ id: 'm', blocks: ['p1'], tone: 'warning' }])
+    e.commands.setContent({ type: 'doc', content: [paragraph('p2', 'delta epsilon')] })
+    expect(marked(e, 'm')).toEqual([])
+    e.commands.setContent({ type: 'doc', content: [paragraph('p1', 'alpha beta gamma'), paragraph('p2', 'delta epsilon')] })
+    expect(marked(e, 'm')).toEqual(['alpha beta gamma'])
   })
 })

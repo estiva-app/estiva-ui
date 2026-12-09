@@ -1,0 +1,37 @@
+import { Meta, Canvas } from '@storybook/addon-docs/blocks'
+import * as Stories from './BlockMargin.stories'
+
+<Meta of={Stories} />
+
+# BlockMargin
+
+Controls standing in a document's right margin, each level with the first line of the block it belongs to.
+
+<Canvas of={Stories.Default} />
+
+## When
+
+- A control that belongs to one block of a document, such as the button that opens what was marked on it.
+- With `setPassageMarks`, which draws the marked passage itself: the comment's wash on its words, or on its whole
+  block, and an edge in its tone beside its blocks.
+
+## When not
+
+- A control for a selection: `SelectionToolbar`.
+- A block's own menu: `EditorBlockHandle`, on the left.
+
+## How
+
+```tsx
+<div className="relative">
+  <EditorContent editor={editor} />
+  <BlockMargin editor={editor} items={[{ key: id, blockId, node: <IconButton … /> }]} />
+</div>
+```
+
+An item whose block is not in the document is not drawn. The layer is measured again when the text changes or the
+editor resizes, and scrolls with the page.
+
+## What it owns
+
+Where each item stands. What the item is, and what pressing it does, is the caller's.
