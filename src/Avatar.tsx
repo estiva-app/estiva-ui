@@ -1,5 +1,6 @@
 import { Avatar as BaseAvatar } from '@base-ui/react/avatar'
-import { IconUserFilled } from '@tabler/icons-react'
+import { IconSparkles, IconUserFilled } from '@tabler/icons-react'
+import { WithTooltip } from './Tooltip'
 import { usePictureFor } from './AppProvider'
 import { cn } from './cn'
 
@@ -81,7 +82,66 @@ export interface AvatarProps {
    * Its picture still wins when it has one. Never worked out from the name: "steered by" is a name, not a marker.
    */
   bot?: boolean
+  /**
+   * **The person's agent did it** (concept/agent-as-its-person, 9 Dec): the face stays the person's — their picture,
+   * their initials — and a small mark on its corner says their agent wrote or changed this. Pointing at the face names
+   * the agent. `name` and `src` are the person's, never the agent's.
+   */
+  agent?: AgentOf
+  /** Which mark the prototype draws: the robot (default), the sparkles, or a ring round the face. Concept only. */
+  agentLook?: AgentLook
+  /** What the face sits on, so the mark's ring reads as a gap. Default `surface`. */
+  on?: 'surface' | 'inset' | 'elevated'
   className?: string
+}
+
+/** The agent behind a face or a name drawn as its person: its own name, and the why of the change when it has one. */
+export interface AgentOf {
+  /** The agent's own name, "Claude (steered by Miky)". */
+  name: string
+  /** Why it made the change, where the change carries one (a history line). */
+  why?: string
+}
+
+export type AgentLook = 'robot' | 'sparkle' | 'ring'
+
+/**
+ * The agent mark on a face's corner: a lime disc — the colour every agent already has — with the robot on it, ringed in
+ * what the face sits on so it reads as cut out of the corner. Below a 12px disc the robot cannot be read, so the disc
+ * is drawn plain. The disc is half the face, never under 8px.
+ */
+function AgentBadge({ size, look, on }: { size: number; look: AgentLook; on: 'surface' | 'inset' | 'elevated' }) {
+  const disc = Math.max(8, Math.round(size * 0.5))
+  const ring = size <= 20 ? 1 : 1.5
+  const offset = -Math.round(disc * 0.25)
+  const glyph = Math.round(disc * 0.78)
+  return (
+    <span
+      aria-hidden
+      className="absolute flex items-center justify-center rounded-full"
+      style={{
+        /* eslint-disable no-restricted-syntax -- @estiva-escape: concept — a size that follows the face, the agents'
+           lime (a palette, as AGENT_HUE), and a ring the colour of what the face sits on. */
+        width: disc,
+        height: disc,
+        right: offset,
+        bottom: offset,
+        background: groundFor(AGENT_HUE),
+        color: '#08121c',
+        boxShadow: `0 0 0 ${ring}px var(--bg-${on})`,
+        /* eslint-enable no-restricted-syntax */
+      }}
+    >
+      {disc >= 10 &&
+        (look === 'sparkle' ? (
+          <IconSparkles size={glyph} stroke={2} />
+        ) : (
+          <svg width={glyph} height={glyph} viewBox="0 0 24 24" fill="currentColor">
+            <path d={ROBOT_PATH} />
+          </svg>
+        ))}
+    </span>
+  )
 }
 
 /**
@@ -121,7 +181,27 @@ function AgentFace({ size }: { size: number }) {
   )
 }
 
-export function Avatar({ src, name, alt = '', size = 36, label: spoken, bot = false, className }: AvatarProps) {
+export function Avatar({ agent, agentLook = 'robot', on = 'surface', ...props }: AvatarProps) {
+  if (!agent) return <Face {...props} />
+  const size = props.size ?? 36
+  // The ring look: no disc, the whole face ringed in the agents' lime, with a gap of what it sits on.
+  const ringed = agentLook === 'ring'
+  const gap = size <= 20 ? 1 : 1.5
+  return (
+    <WithTooltip inline label={agent.name} wrapperClassName="relative">
+      <span
+        className="relative inline-flex shrink-0 rounded-sm"
+        /* eslint-disable-next-line no-restricted-syntax -- @estiva-escape: concept — the ring look's width follows the face; lime is the agents' palette */
+        style={ringed ? { boxShadow: `0 0 0 ${gap}px var(--bg-${on}), 0 0 0 ${gap * 2.5}px ${AGENT_HUE}` } : undefined}
+      >
+        <Face {...props} label={props.label ? `${props.label}, by ${agent.name}` : undefined} />
+        {!ringed && <AgentBadge size={size} look={agentLook} on={on} />}
+      </span>
+    </WithTooltip>
+  )
+}
+
+function Face({ src, name, alt = '', size = 36, label: spoken, bot = false, className }: Omit<AvatarProps, 'agent' | 'agentLook' | 'on'>) {
   const label = name || alt
   // No picture handed in: the app's own, when it has said where pictures live (`AppProvider`).
   const pictureFor = usePictureFor()

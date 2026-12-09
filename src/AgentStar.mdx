@@ -1,0 +1,47 @@
+import { Meta, Canvas } from '@storybook/addon-docs/blocks'
+import * as AgentStories from './AgentStar.stories'
+
+<Meta of={AgentStories} />
+
+# Agent mark
+
+Prototype (concept/agent-as-its-person): what a person's agent did, drawn as the person — their face with a mark on
+its corner, and their name with a ✦ after it. Pointing at either names the agent.
+
+<Canvas of={AgentStories.Sizes} />
+
+<Canvas of={AgentStories.Names} />
+
+<Canvas of={AgentStories.States} />
+
+<Canvas of={AgentStories.InTheKitsParts} />
+
+## When
+
+- **`agent` on a face** (`Avatar`, `Person`, `ConversationCard`'s author, `AvatarGroup`'s members, `ActivityLine`,
+  `ItemList`): a row written or changed by a person's agent. The name and picture passed are the person's.
+- **`AgentStar`** alone: where no face is drawn — a sentence of history, "written by", a tooltip's list of names.
+- **`agent.why`**: the change carries one; the ✦ then opens a preview card with it, on pointing or on a tap.
+
+## When not
+
+- An agent that works for no person → **Avatar** with `bot`: the robot stays.
+- The person's own row → no `agent`.
+
+## How
+
+```tsx
+import { Person, AgentStar } from '@estiva-app/ui'
+
+<Person name={person.name} picture={person.picture} agent={{ name: agent.name }} />
+<AgentStar agent={{ name: agent.name, why: change.why }} />
+```
+
+- `name` and `picture` are always the person's. Until the person's profile has loaded, pass the agent's own name as
+  `name`, with `agent` set: the face then draws its initials with the mark, never a blank.
+- The disc is half the face, never under 8px, and drawn plain below a 10px disc (faces under 20px). In an overlapping
+  stack, a marked face sits over its neighbour.
+
+## What it owns
+
+Nothing. It only draws. Clicks and keys are yours.

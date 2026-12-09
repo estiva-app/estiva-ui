@@ -5,8 +5,8 @@
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
     "packageVersion": "0.137.0",
-    "exports": 271,
-    "typeExports": 291,
+    "exports": 273,
+    "typeExports": 294,
     "files": null
   },
   "storybook": {
@@ -26,7 +26,7 @@
       "props": [
         {
           "name": "person",
-          "takes": "{ name: string; picture?: string; bot?: boolean }",
+          "takes": "ConversationPerson",
           "required": true,
           "note": "Who did it: their face and name."
         },
@@ -157,6 +157,52 @@
       "docsId": "conversation-reactionrow--docs",
       "storyId": "conversation-reactionrow--default",
       "docPage": null,
+      "app": null,
+      "looks": []
+    },
+    {
+      "name": "AgentStar",
+      "repo": "estiva-ui",
+      "kind": "component",
+      "importPath": "@estiva-app/ui",
+      "sourceFile": "src/AgentStar.tsx",
+      "purpose": "Prototype (concept/agent-as-its-person): what a person's agent did, drawn as the person — their face with a mark on its corner, and their name with a ✦ after it.",
+      "purposeFrom": "page",
+      "props": [
+        {
+          "name": "agent",
+          "takes": "AgentOf",
+          "required": true,
+          "note": null
+        },
+        {
+          "name": "glyph",
+          "takes": "star | sparkles",
+          "required": false,
+          "note": null
+        },
+        {
+          "name": "className",
+          "takes": "text",
+          "required": false,
+          "note": null
+        }
+      ],
+      "variants": [
+        {
+          "prop": "glyph",
+          "values": [
+            "star",
+            "sparkles"
+          ]
+        }
+      ],
+      "ownsBehaviours": [],
+      "status": "stable",
+      "migrationStage": null,
+      "docsId": "people-agent-mark--docs",
+      "storyId": "people-agent-mark--sizes",
+      "docPage": "src/AgentStar.mdx",
       "app": null,
       "looks": []
     },
@@ -816,13 +862,48 @@
           "note": "An agent's face: a robot in place of the initials, for a profile that says it is an agent (NIP-24's `bot`)."
         },
         {
+          "name": "agent",
+          "takes": "AgentOf",
+          "required": false,
+          "note": "The person's agent did it (concept/agent-as-its-person, 9 Dec): the face stays the person's — their picture, their initials — and a small mark on its corner says their agent wrote or changed this."
+        },
+        {
+          "name": "agentLook",
+          "takes": "robot | sparkle | ring",
+          "required": false,
+          "note": "Which mark the prototype draws: the robot (default), the sparkles, or a ring round the face."
+        },
+        {
+          "name": "on",
+          "takes": "surface | inset | elevated",
+          "required": false,
+          "note": "What the face sits on, so the mark's ring reads as a gap."
+        },
+        {
           "name": "className",
           "takes": "text",
           "required": false,
           "note": null
         }
       ],
-      "variants": [],
+      "variants": [
+        {
+          "prop": "agentLook",
+          "values": [
+            "robot",
+            "sparkle",
+            "ring"
+          ]
+        },
+        {
+          "prop": "on",
+          "values": [
+            "surface",
+            "inset",
+            "elevated"
+          ]
+        }
+      ],
       "ownsBehaviours": [
         {
           "id": "base-ui",
@@ -8207,6 +8288,58 @@
       "looks": []
     },
     {
+      "name": "NameWithAgent",
+      "repo": "estiva-ui",
+      "kind": "component",
+      "importPath": "@estiva-app/ui",
+      "sourceFile": "src/AgentStar.tsx",
+      "purpose": "A person's name with the ✦ after it when their agent did this: what every row by a person's agent reads.",
+      "purposeFrom": "comment",
+      "props": [
+        {
+          "name": "name",
+          "takes": "text",
+          "required": true,
+          "note": null
+        },
+        {
+          "name": "agent",
+          "takes": "AgentOf",
+          "required": false,
+          "note": null
+        },
+        {
+          "name": "glyph",
+          "takes": "star | sparkles",
+          "required": false,
+          "note": null
+        },
+        {
+          "name": "className",
+          "takes": "text",
+          "required": false,
+          "note": null
+        }
+      ],
+      "variants": [
+        {
+          "prop": "glyph",
+          "values": [
+            "star",
+            "sparkles"
+          ]
+        }
+      ],
+      "ownsBehaviours": [],
+      "status": "stable",
+      "migrationStage": null,
+      "docsId": "people-agent-mark--docs",
+      "storyId": "people-agent-mark--sizes",
+      "docPage": null,
+      "app": null,
+      "looks": []
+    },
+    {
       "name": "NAV_TREE_PENDING_MS",
       "repo": "estiva-ui",
       "kind": "helper",
@@ -9069,6 +9202,12 @@
           "takes": "true/false",
           "required": false,
           "note": "An agent: its face is a robot, as Avatar's `bot`."
+        },
+        {
+          "name": "agent",
+          "takes": "AgentOf",
+          "required": false,
+          "note": "Their agent did it: the person's face with the agent mark, and a ✦ after the name (concept/agent-as-its-person)."
         },
         {
           "name": "fallback",
@@ -10419,7 +10558,7 @@
         },
         {
           "name": "faces",
-          "takes": "readonly { name: string; picture?: string; bot?: boolean }[]",
+          "takes": "readonly ConversationPerson[]",
           "required": false,
           "note": "Who replied: their faces."
         },

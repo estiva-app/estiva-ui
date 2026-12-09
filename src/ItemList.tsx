@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react'
-import { Avatar } from './Avatar'
+import { Avatar, type AgentOf } from './Avatar'
 import type { AvatarGroupMember } from './AvatarGroup'
 import { ListTable, ListTableRow, type ListTableColumn } from './ListTable'
 import { MembersPill } from './MembersPill'
@@ -11,6 +11,8 @@ export interface ItemListPerson {
   name?: string
   picture?: string
   bot?: boolean
+  /** Their agent did it: the person's face with the agent mark (concept/agent-as-its-person). */
+  agent?: AgentOf
 }
 
 /**
@@ -80,7 +82,7 @@ function StatusWords({ status }: { status: LinkedStatus }) {
 function People({ people }: { people: NonNullable<ItemListRow['people']> }) {
   if ('person' in people) {
     const { person } = people
-    return <Avatar name={person.name} src={person.picture} bot={person.bot} size={16} label={person.name} />
+    return <Avatar name={person.name} src={person.picture} bot={person.bot} agent={person.agent} size={16} label={person.name} />
   }
   const { members } = people
   return members.count === 0 ? '0' : <MembersPill readOnly members={members.faces.slice(0, 3)} count={members.count} />
