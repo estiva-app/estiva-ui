@@ -145,7 +145,8 @@ export interface MenuProps {
   /** Controlled, for a caller that must know or must force it. Leave both
    *  off and the menu keeps its own state. */
   open?: boolean
-  onOpenChange?: (open: boolean) => void
+  /** `reason` is Base UI's: `'item-press'` when a row was picked, `'escape-key'` or `'outside-press'` when dismissed. */
+  onOpenChange?: (open: boolean, reason?: string) => void
   /** Base UI's imperative handle. `actions.current?.close()` shuts the menu —
    *  for a row that must close it before opening what it opens. A `MenuItem`
    *  closes the menu by itself, so this is only for content that is not one. */
@@ -186,7 +187,7 @@ export function Menu({ trigger, align = 'left', openOnHover = false, open, onOpe
   return (
     <BaseMenu.Root
       open={open}
-      onOpenChange={onOpenChange ? (next) => onOpenChange(next) : undefined}
+      onOpenChange={onOpenChange ? (next, details) => onOpenChange(next, details?.reason) : undefined}
       actionsRef={actionsRef}
       /* Non-modal, as every menu here has always been: the page behind keeps
          its scrollbar, so opening a menu never shifts the layout. */

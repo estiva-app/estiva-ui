@@ -7600,7 +7600,7 @@
           "name": "onOpenChange",
           "takes": "a handler",
           "required": false,
-          "note": null
+          "note": "`reason` is Base UI's: `'item-press'` when a row was picked, `'escape-key'` or `'outside-press'` when dismissed."
         },
         {
           "name": "actionsRef",
