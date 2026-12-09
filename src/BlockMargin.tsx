@@ -27,6 +27,7 @@ type Spot = { key: string; top: number; left: number; node: ReactNode }
 export function BlockMargin({ editor, items }: BlockMarginProps) {
   const [host, setHost] = useState<HTMLElement | null>(null)
   const [spots, setSpots] = useState<Spot[]>([])
+  // The layer, once per editor; the items are placed in it as they change.
   useLayoutEffect(() => {
     const dom = editor && !editor.isDestroyed ? editor.view.dom : null
     const holder = dom?.parentElement
@@ -35,6 +36,15 @@ export function BlockMargin({ editor, items }: BlockMarginProps) {
     layer.className = 'absolute z-[1] h-0 w-0'
     holder.insertBefore(layer, dom)
     setHost(layer)
+    return () => {
+      layer.remove()
+      setHost(null)
+    }
+  }, [editor])
+  useLayoutEffect(() => {
+    const dom = editor && !editor.isDestroyed ? editor.view.dom : null
+    if (!dom || !host) return
+    const layer = host
     const measure = () => {
       const at = layer.getBoundingClientRect()
       setSpots(
@@ -53,17 +63,16 @@ export function BlockMargin({ editor, items }: BlockMarginProps) {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(measure)
     }
-    const sizes = new ResizeObserver(soon)
-    sizes.observe(dom)
+    // None in jsdom: there the items are placed on each change only.
+    const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(soon)
+    sizes?.observe(dom)
     editor!.on('update', soon)
     return () => {
-      sizes.disconnect()
+      sizes?.disconnect()
       editor!.off('update', soon)
       cancelAnimationFrame(frame)
-      layer.remove()
-      setHost(null)
     }
-  }, [editor, items])
+  }, [editor, host, items])
   if (!host) return null
   // @estiva-escape(no-hand-rolled-behaviour): the layer beside the editor (above)
   return createPortal(
