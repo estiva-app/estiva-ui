@@ -248,7 +248,7 @@ export interface SelectionAction {
   run?: (editor: Editor) => void
   /**
    * Or a menu the button opens, its rows drawn as the selection stands ("Mark as… ▸" and its choices). A row reads
-   * the selection itself when picked; the strip stays until the selection goes.
+   * the selection itself when picked, and the strip then closes, as it does for `run`.
    */
   menu?: (editor: Editor) => ReactNode
 }
@@ -517,6 +517,11 @@ export function SelectionToolbar({ editor, marks = ['bold', 'italic', 'underline
             action.menu ? (
               <Menu
                 key={action.label}
+                // A row picked (or the menu dismissed) closes the strip, as a plain action does: the row has read the
+                // selection by then.
+                onOpenChange={(next) => {
+                  if (!next) hide()
+                }}
                 trigger={
                   <ToolbarButton
                     aria-label={action.label}

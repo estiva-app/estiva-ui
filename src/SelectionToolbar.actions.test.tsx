@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event'
 import { Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { KeptSelection, SelectionToolbar } from './SelectionToolbar'
+import { MenuItem } from './Menu'
 
 let editor: Editor | undefined
 
@@ -43,16 +44,14 @@ it('runs an action with the selection in place, and closes the strip', async () 
   expect(screen.queryByRole('button', { name: 'Comment' })).toBeNull()
 })
 
-it('opens an action that has a menu, and a row picked from it reads the selection still in place (HIGH-4)', async () => {
+it('opens an action that has a menu; a row picked from it reads the selection still in place, and the strip closes (HIGH-4)', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   editor = new Editor({ extensions: [StarterKit, KeptSelection], content: '<p>some words to mark here</p>' })
   vi.spyOn(editor.view, 'hasFocus').mockReturnValue(true)
   vi.spyOn(editor.view, 'coordsAtPos').mockReturnValue({ top: 10, bottom: 20, left: 10, right: 20 })
   const seen: { from: number; to: number }[] = []
   const menu = (e: Editor) => (
-    <button type="button" onClick={() => seen.push({ from: e.state.selection.from, to: e.state.selection.to })}>
-      Decision
-    </button>
+    <MenuItem label="Decision" onClick={() => seen.push({ from: e.state.selection.from, to: e.state.selection.to })} />
   )
   render(<SelectionToolbar editor={editor} actions={[{ label: 'Mark as…', icon: <span aria-hidden />, menu }]} />)
 
@@ -64,7 +63,11 @@ it('opens an action that has a menu, and a row picked from it reads the selectio
   })
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
   await user.click(await screen.findByRole('button', { name: 'Mark as…' }))
-  await user.click(await screen.findByRole('button', { name: 'Decision' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Decision' }))
 
   expect(seen).toEqual([{ from: 6, to: 11 }])
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(400)
+  })
+  expect(screen.queryByRole('button', { name: 'Mark as…' })).toBeNull()
 })
