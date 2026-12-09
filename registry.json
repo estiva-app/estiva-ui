@@ -4,7 +4,7 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.138.0-agent.2",
+    "packageVersion": "0.138.0-agent.3",
     "exports": 273,
     "typeExports": 294,
     "files": null
@@ -871,7 +871,7 @@
           "name": "agentLook",
           "takes": "robot | sparkle | ring",
           "required": false,
-          "note": "Which mark the prototype draws: the robot (default), the sparkles, or a ring round the face."
+          "note": "Which mark the prototype draws: the sparkles (default, chosen 9 Dec), the robot, or a ring round the face."
         },
         {
           "name": "on",

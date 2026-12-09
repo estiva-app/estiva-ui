@@ -88,7 +88,7 @@ export interface AvatarProps {
    * the agent. `name` and `src` are the person's, never the agent's.
    */
   agent?: AgentOf
-  /** Which mark the prototype draws: the robot (default), the sparkles, or a ring round the face. Concept only. */
+  /** Which mark the prototype draws: the sparkles (default, chosen 9 Dec), the robot, or a ring round the face. Concept only. */
   agentLook?: AgentLook
   /** What the face sits on, so the mark's ring reads as a gap. Default `surface`. */
   on?: 'surface' | 'inset' | 'elevated'
@@ -181,7 +181,7 @@ function AgentFace({ size }: { size: number }) {
   )
 }
 
-export function Avatar({ agent, agentLook = 'robot', on = 'surface', ...props }: AvatarProps) {
+export function Avatar({ agent, agentLook = 'sparkle', on = 'surface', ...props }: AvatarProps) {
   if (!agent) return <Face {...props} />
   const size = props.size ?? 36
   // The ring look: no disc, the whole face ringed in the agents' lime, with a gap of what it sits on.

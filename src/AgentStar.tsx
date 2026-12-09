@@ -20,7 +20,7 @@ export interface AgentStarProps {
   className?: string
 }
 
-export function AgentStar({ agent, glyph = 'star', className }: AgentStarProps) {
+export function AgentStar({ agent, glyph = 'sparkles', className }: AgentStarProps) {
   const mark = (
     <span className={cn('inline-flex items-center text-text-secondary', className)}>
       {glyph === 'sparkles' ? <IconSparkles size={13} stroke={1.75} aria-hidden /> : <span aria-hidden>✦</span>}

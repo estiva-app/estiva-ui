@@ -31,8 +31,8 @@ const ANAS_CODEX = { name: 'Codex (steered by Ana Duarte)' }
 const BENS_CLAUDE = { name: 'Claude (steered by Ben Carter)' }
 const SIZES = [16, 18, 20, 22, 24, 28, 32, 36]
 const LOOKS: { look: AgentLook; label: string }[] = [
-  { look: 'robot', label: 'A · robot disc (drawn in the apps)' },
-  { look: 'sparkle', label: 'B · sparkles disc' },
+  { look: 'robot', label: 'A · robot disc' },
+  { look: 'sparkle', label: 'B · sparkles disc (chosen, drawn in the apps)' },
   { look: 'ring', label: 'C · lime ring' },
 ]
 
@@ -78,7 +78,7 @@ export const Names: Story = {
     <div className="flex flex-col gap-4">
       {(['star', 'sparkles'] as const).map((glyph) => (
         <div key={glyph} className="flex flex-col gap-2">
-          <Caption>{glyph === 'star' ? 'Text star ✦ (drawn in the apps)' : 'Kit sparkles icon'}</Caption>
+          <Caption>{glyph === 'star' ? 'Text star ✦' : 'Kit sparkles icon (chosen, drawn in the apps)'}</Caption>
           <div className="flex items-center gap-6">
             <span className="text-body-2-strong text-text-primary"><NameWithAgent name="Ana Duarte" agent={ANAS_CLAUDE} glyph={glyph} /></span>
             <span className="text-body-2 text-text-secondary"><NameWithAgent name="Ana Duarte" agent={ANAS_CLAUDE} glyph={glyph} /></span>
