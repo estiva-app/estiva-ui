@@ -79,7 +79,7 @@ export function BlockMargin({ editor, items }: BlockMarginProps) {
   }, [editor, host, items])
   if (!host) return null
   // @estiva-escape(no-hand-rolled-behaviour): the layer beside the editor (above)
-  return createPortal(
+  const layer = createPortal(
     <>
       {spots.map((s) => (
         // @estiva-escape(no-inline-style): a measured position: where the editor drew the block, known only at run time
@@ -90,4 +90,6 @@ export function BlockMargin({ editor, items }: BlockMarginProps) {
     </>,
     host,
   )
+  // In a fragment, so a reader of the source (the registry's second parser) sees a component.
+  return <>{layer}</>
 }
