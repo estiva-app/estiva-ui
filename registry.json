@@ -4,7 +4,7 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.137.1",
+    "packageVersion": "0.138.0",
     "exports": 271,
     "typeExports": 291,
     "files": null
@@ -2583,12 +2583,6 @@
           "note": "A row inside the box, 12px over the words: small `Tabs` choosing what is written."
         },
         {
-          "name": "readers",
-          "takes": "{ name: string; members?: ReadonlySet<string> }",
-          "required": false,
-          "note": "Only these people read what is written here, `name` saying who they are (\"Group one\"): a mention of anyone else draws a line in the box, \"Person two isn't in Group one and won't see this.\", in a send and in an edit."
-        },
-        {
           "name": "sendLabel",
           "takes": "text",
           "required": false,
@@ -2713,7 +2707,8 @@
       "docPage": "src/CommentHighlights.mdx",
       "app": null,
       "looks": [
-        "cursor-pointer rounded-sm bg-warning-muted underline decoration-warning-default decoration-2 underline-offset-4"
+        "cursor-pointer rounded-sm bg-warning-muted underline decoration-warning-default decoration-2 underline-offset-4",
+        "underline decoration-dotted decoration-border-strong underline-offset-4"
       ]
     },
     {
@@ -4056,6 +4051,12 @@
           "takes": "a handler",
           "required": false,
           "note": "Comment on what is selected: the selection strip's Comment, and the comment highlights."
+        },
+        {
+          "name": "selectionActions",
+          "takes": "readonly SelectionAction[]",
+          "required": false,
+          "note": "The app's own buttons in the selection strip, after Comment (\"Mark as…\"); each reads the selection itself."
         },
         {
           "name": "blockRows",
@@ -8932,7 +8933,8 @@
       "docPage": null,
       "app": null,
       "looks": [
-        "cursor-pointer rounded-sm bg-warning-muted underline decoration-warning-default decoration-2 underline-offset-4"
+        "cursor-pointer rounded-sm bg-warning-muted underline decoration-warning-default decoration-2 underline-offset-4",
+        "underline decoration-dotted decoration-border-strong underline-offset-4"
       ]
     },
     {
