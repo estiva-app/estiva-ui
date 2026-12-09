@@ -4,7 +4,7 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { IconSquareRounded } from '@tabler/icons-react'
 import { BlockId } from './BlockNodes'
-import { CommentHighlights, setPassageMarks, type PassageMark } from './CommentHighlights'
+import { PassageMarks, setPassageMarks, type PassageMark } from './CommentHighlights'
 import { BlockMargin } from './BlockMargin'
 import { IconButton } from './IconButton'
 import { richTextClassName } from './RichText'
@@ -38,7 +38,7 @@ const MARKS: PassageMark[] = [
 
 function Marked() {
   const editor = useEditor({
-    extensions: [StarterKit, BlockId, CommentHighlights],
+    extensions: [StarterKit, BlockId, PassageMarks],
     content: DOCUMENT,
     editorProps: { attributes: { class: richTextClassName('default', 'outline-none'), 'aria-label': 'Text' } },
   })

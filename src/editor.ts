@@ -31,6 +31,7 @@ export {
   CommentHighlights,
   setCommentAnchors,
   setPassageMarks,
+  PassageMarks,
   passagePlace,
   commentPlace,
   commentElement,

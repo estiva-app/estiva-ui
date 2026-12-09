@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { BlockId, ReferenceNode } from './BlockNodes'
-import { CommentHighlights, anchorOfSelection, commentPlace, setPassageMarks } from './CommentHighlights'
+import { CommentHighlights, PassageMarks, anchorOfSelection, commentPlace, setPassageMarks } from './CommentHighlights'
 
 let editor: Editor | undefined
 
@@ -21,7 +21,7 @@ const paragraph = (blockId: string, text: string) => ({ type: 'paragraph', attrs
 
 /** Two paragraphs: "alpha beta gamma" (text at 1–17) and "delta epsilon" (text at 19–32). */
 function open(content: object[] = [paragraph('p1', 'alpha beta gamma'), paragraph('p2', 'delta epsilon')]) {
-  editor = new Editor({ extensions: [StarterKit, BlockId, CommentHighlights], content: { type: 'doc', content } })
+  editor = new Editor({ extensions: [StarterKit, BlockId, CommentHighlights, PassageMarks], content: { type: 'doc', content } })
   return editor
 }
 
@@ -154,7 +154,17 @@ describe('commentPlace', () => {
 })
 
 describe('setPassageMarks', () => {
-  const marked = (e: Editor, id: string) => [...e.view.dom.querySelectorAll(`[data-passage-mark="${id}"]`)].map((n) => n.textContent)
+  const marked = (e: Editor, id: string) => [...e.view.dom.querySelectorAll(`[data-passage-mark~="${id}"]`)].map((n) => n.textContent)
+
+  it('keeps both marks on a block two of them share, each still found by its id', () => {
+    const e = open()
+    setPassageMarks(e, [
+      { id: 'one', blocks: ['p2'], tone: 'info' },
+      { id: 'two', blocks: ['p2'], quote: { start: 'epsilon' }, tone: 'error' },
+    ])
+    expect(marked(e, 'one')).toEqual(['delta epsilon'])
+    expect(marked(e, 'two')).toEqual(['delta epsilon'])
+  })
 
   it('draws a mark beside the blocks of its words, and keeps it when the words were reworded', () => {
     const e = open()

@@ -306,8 +306,18 @@ export const CommentHighlights = Extension.create<CommentHighlightsOptions>({
           },
         },
       }),
-      passageMarksPlugin(),
     ]
+  },
+})
+
+/**
+ * Marked passages (`setPassageMarks`), apart from the comments: a page that takes no comment (locked, archived) still
+ * draws what was marked on it. Every document editor carries it.
+ */
+export const PassageMarks = Extension.create({
+  name: 'passageMarks',
+  addProseMirrorPlugins() {
+    return [passageMarksPlugin()]
   },
 })
 
@@ -316,7 +326,7 @@ export type PassageTone = 'warning' | 'info' | 'error' | 'success' | 'neutral'
 
 /** A passage someone marked: drawn as a comment is, on its words or blocks, with an edge in its tone beside its blocks. */
 export interface PassageMark {
-  /** The mark's id; its blocks carry it as `data-passage-mark`. */
+  /** The mark's id; its blocks carry it in `data-passage-mark`, space-separated with any other mark on the block. */
   id: string
   /** The run, as a comment's. */
   blocks: readonly string[]
@@ -332,6 +342,8 @@ const passageMarksKey = new PluginKey<readonly PassageMark[]>('passageMarks')
  * words take the comment's wash (Katerina, 29 Nov: a marked passage extends the comment's wash with the edge).
  */
 const EDGE = 'relative after:pointer-events-none after:absolute after:inset-y-0 after:-right-2 after:w-0.5 after:rounded-full'
+/** The comment's wash, without its pointer: a mark opens from its margin button, never from its words. */
+const PASSAGE_WASH = COMMENT_HIGHLIGHT_CLASSES.rest.replace('cursor-pointer ', '')
 const PASSAGE_EDGE_CLASSES: Record<PassageTone, string> = {
   warning: `${EDGE} after:bg-warning-default`,
   info: `${EDGE} after:bg-info-default`,
@@ -354,16 +366,27 @@ function passageMarksPlugin() {
         if (!marks.length) return null
         const places = placesIn(state.doc)
         const drawn: Decoration[] = []
+        // One decoration per block, whatever number of marks it carries: two on one node would fight over its class.
+        const blocks = new Map<number, { end: number; tones: Set<PassageTone>; ids: string[]; whole: boolean }>()
         for (const mark of marks) {
           const place = placeOf(state.doc, mark, places)
           if (place.state === 'detached') continue
           // Reworded words keep the mark on its blocks: its edge, no wash (a passage reworded is not gone).
-          if (place.state === 'resolved' && place.words) drawn.push(Decoration.inline(place.from, place.to, { class: COMMENT_HIGHLIGHT_CLASSES.rest }))
+          if (place.state === 'resolved' && place.words) drawn.push(Decoration.inline(place.from, place.to, { class: PASSAGE_WASH }))
           // The edge goes on every block of the run, whatever words are washed inside it.
           const whole = place.state === 'resolved' && !place.words
           for (const block of runIn(state.doc, places, mark.blocks) ?? []) {
-            drawn.push(Decoration.node(block.pos, block.pos + block.node.nodeSize, { class: `${PASSAGE_EDGE_CLASSES[mark.tone]}${whole ? ` ${COMMENT_HIGHLIGHT_CLASSES.rest}` : ''}`, 'data-passage-mark': mark.id }))
+            const at = blocks.get(block.pos) ?? { end: block.pos + block.node.nodeSize, tones: new Set<PassageTone>(), ids: [], whole: false }
+            at.tones.add(mark.tone)
+            at.ids.push(mark.id)
+            at.whole ||= whole
+            blocks.set(block.pos, at)
           }
+        }
+        for (const [pos, at] of blocks) {
+          // Marks of different tones on one block: the neutral edge, as the margin's count button is.
+          const tone = at.tones.size === 1 ? [...at.tones][0] : 'neutral'
+          drawn.push(Decoration.node(pos, at.end, { class: `${PASSAGE_EDGE_CLASSES[tone]}${at.whole ? ` ${PASSAGE_WASH}` : ''}`, 'data-passage-mark': at.ids.join(' ') }))
         }
         return drawn.length ? DecorationSet.create(state.doc, drawn) : null
       },

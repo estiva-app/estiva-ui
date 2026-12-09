@@ -66,10 +66,14 @@ export function BlockMargin({ editor, items }: BlockMarginProps) {
     // None in jsdom: there the items are placed on each change only.
     const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(soon)
     sizes?.observe(dom)
-    editor!.on('update', soon)
+    // Every change of the text, also one the editor makes without an update (a save of someone else's read in).
+    const changed = ({ transaction }: { transaction: { docChanged: boolean } }) => {
+      if (transaction.docChanged) soon()
+    }
+    editor!.on('transaction', changed)
     return () => {
       sizes?.disconnect()
-      editor!.off('update', soon)
+      editor!.off('transaction', changed)
       cancelAnimationFrame(frame)
     }
   }, [editor, host, items])

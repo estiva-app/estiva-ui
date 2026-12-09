@@ -17,21 +17,34 @@ Controls standing in a document's right margin, each level with the first line o
 
 ## When not
 
-- A control for a selection: `SelectionToolbar`.
-- A block's own menu: `EditorBlockHandle`, on the left.
+- A control for a selection → **SelectionToolbar** ([its page](?path=/docs/writing-selectiontoolbar--docs)).
+- A block's own menu → **EditorBlockHandle** ([its page](?path=/docs/writing-editorblockhandle--docs)), on the left.
+- Something that opens over the page from a control → **Popover**: this one stands still beside its block.
 
 ## How
 
 ```tsx
-<div className="relative">
-  <EditorContent editor={editor} />
-  <BlockMargin editor={editor} items={[{ key: id, blockId, node: <IconButton … /> }]} />
-</div>
+import { EditorContent, useEditor } from '@tiptap/react'
+import StarterKit from '@tiptap/starter-kit'
+import { IconSquareRounded } from '@tabler/icons-react'
+import { IconButton } from '@estiva-app/ui'
+import { BlockId, BlockMargin, PassageMarks } from '@estiva-app/ui/editor'
+
+const editor = useEditor({ extensions: [StarterKit, BlockId, PassageMarks], content: text })
+
+<EditorContent editor={editor} />
+<BlockMargin
+  editor={editor}
+  items={[{ key: 'one', blockId: 'b1', node: <IconButton variant="muted" tooltip="Label" aria-label="Open"><IconSquareRounded size={16} stroke={1.5} /></IconButton> }]}
+/>
 ```
 
-An item whose block is not in the document is not drawn. The layer is measured again when the text changes or the
-editor resizes, and scrolls with the page.
+- An item whose block is not in the document is not drawn. The layer is placed again on every change of the text,
+  also one the editor makes without an update (a save read in), and when the editor resizes; it scrolls with the page.
+- **Keep `items` the same array while nothing changed** (`useMemo`): a new array places every item again.
 
 ## What it owns
 
-Where each item stands. What the item is, and what pressing it does, is the caller's.
+| It does | So you never write | Refused when written by hand |
+|---|---|---|
+| Stands each item level with its block's first line, 8px past the block's right edge | position arithmetic, a resize listener | |
