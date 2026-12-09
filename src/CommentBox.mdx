@@ -22,6 +22,7 @@ The one box every app writes a comment, a reply and a line of a conversation in:
 - `marked` when the app has its own reason for the bar down the text, besides an urgent mention, which always draws it.
 - `onEditor` when something outside the box writes into it: the app keeps the editor it is handed and inserts into the box last used.
 - `top` for a row inside the box, 12px over the words: small **Tabs** choosing what is written. Not drawn on an edit.
+- `readers` when only some people read what is written here: `{ name, members }`. A mention of anyone not in `members` draws a line in the top row, "Person two isn't in Group one and won't see this.", in a send and in an edit, and is gone when the mention is. Nothing is refused. While `members` is unknown, nobody is warned of.
 - `sendLabel` to say Send in words ("Post"), a small primary **Button** in place of the arrow, for a box whose words land under it or somewhere else, not up in a thread above it.
 - `titled` when the first line is a title and the rest its text: the first line is drawn in a title's weight, each of the first two lines says what it is for while it is empty (`titled.title`, `titled.text`) in place of `placeholder`, and the second line is always there to click. Not on an edit.
 

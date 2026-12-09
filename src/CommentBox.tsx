@@ -235,6 +235,12 @@ export interface CommentBoxProps {
   onEditor?: (editor: Editor | null) => void
   /** A row inside the box, 12px over the words: small `Tabs` choosing what is written. Not on an edit. */
   top?: ReactNode
+  /**
+   * Only these people read what is written here, `name` saying who they are ("Leadership"): a mention of anyone else
+   * draws a line in the box, "Juan Foley isn't in Leadership and won't see this.", in a send and in an edit. Nothing is
+   * refused: it still sends. Unknown `members` (still being read, or a read that failed) warn of nobody.
+   */
+  readers?: { name: string; members?: ReadonlySet<string> }
   /** Send in words ("Post") in place of the arrow, for a box whose words land under it, not up in a thread above it. */
   sendLabel?: string
   /** The first line is a title, the rest its text (`BoxTitled`): `placeholder` is then not drawn. Not on an edit. */
@@ -551,6 +557,42 @@ const holdsUrgent = (editor: Editor): boolean => {
   return found
 }
 
+const NOBODY: readonly string[] = []
+
+/**
+ * The names of the people mentioned in the box who are not among `members`, each once, in the order written; read
+ * again on every change, and when `members` arrives after a mention was typed. Nobody while `members` is unknown.
+ */
+function useMentionedOutside(editor: Editor, members: ReadonlySet<string> | undefined): readonly string[] {
+  const [names, setNames] = useState<readonly string[]>(NOBODY)
+  useEffect(() => {
+    const read = () => {
+      const found: string[] = []
+      if (members) {
+        editor.state.doc.descendants((node) => {
+          if (node.type.name !== 'mention' && node.type.name !== 'urgentMention') return
+          const pubkey = node.attrs.pubkey as string | null | undefined
+          const label = String(node.attrs.label ?? '')
+          if (pubkey && !members.has(pubkey) && !found.includes(label)) found.push(label)
+        })
+      }
+      setNames((was) => (was.join('\n') === found.join('\n') ? was : found.length ? found : NOBODY))
+    }
+    read()
+    editor.on('update', read)
+    return () => {
+      editor.off('update', read)
+    }
+  }, [editor, members])
+  return names
+}
+
+/** "Juan Foley isn't in Leadership and won't see this." — or, for several, "Juan Foley and Ana Duarte aren't in…" (Peek's words, PRI-6). */
+function outsideLine(names: readonly string[], who: string): string {
+  if (names.length === 1) return `${names[0]} isn't in ${who} and won't see this.`
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} aren't in ${who} and won't see this.`
+}
+
 let fileCount = 0
 
 /** The line that takes the box's place where nothing can be written: a lock and why. */
@@ -601,6 +643,7 @@ function OpenCommentBox({
   marked,
   onEditor,
   top,
+  readers,
   sendLabel,
   titled,
   className,
@@ -677,6 +720,10 @@ function OpenCommentBox({
       editor.off('update', read)
     }
   }, [editor])
+
+  // The people mentioned whom `readers` leaves out, said in the box's top row as it is typed in.
+  const outside = useMentionedOutside(editor, readers?.members)
+  const outsideRow = readers && outside.length > 0 ? <p className="text-caption text-text-secondary">{outsideLine(outside, readers.name)}</p> : undefined
 
   const handOut = useRef(onEditor)
   handOut.current = onEditor
@@ -938,6 +985,7 @@ function OpenCommentBox({
           selection={{ link: true }}
           ring={false}
           attachments={attached}
+          top={outsideRow}
           className={cn(sending && '[&_.ProseMirror]:text-text-muted')}
           footer={
             // No keys written under the edit box: Cancel and Save say it (Katerina, 1 November).
@@ -980,7 +1028,16 @@ function OpenCommentBox({
         onSend={go}
         // Titled, each empty line says what it is for: the box's one placeholder would say it twice.
         placeholder={titled ? null : placeholder}
-        top={top}
+        top={
+          top && outsideRow ? (
+            <div className="flex flex-col gap-2">
+              {top}
+              {outsideRow}
+            </div>
+          ) : (
+            (outsideRow ?? top)
+          )
+        }
         sendLabel={sendLabel}
         tools={
           upload ? (

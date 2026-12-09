@@ -181,6 +181,11 @@ function TopRowBox(props: Partial<CommentBoxProps>) {
 /** A row at the top, inside the box, 12px over the words: small Tabs choosing what is written. */
 export const WithATopRow: Story = { render: () => <TopRowBox /> }
 
+const READERS = { name: 'Group one', members: new Set(['1'.repeat(64)]) }
+
+/** Only some people read it (`readers`): a mention of anyone else says so in the top row, and still sends. */
+export const MentionOutsideReaders: Story = { name: 'Mention outside readers', render: () => <Live start={WITH_CHIPS} readers={READERS} /> }
+
 /** Send in words, in place of the arrow: for a box whose words land under it, not up in a thread above it. */
 export const SendInWords: Story = { name: 'Send in words', render: () => <Live sendLabel="Post" /> }
 

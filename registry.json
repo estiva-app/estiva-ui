@@ -4,7 +4,7 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.137.0",
+    "packageVersion": "0.137.1",
     "exports": 271,
     "typeExports": 291,
     "files": null
@@ -2581,6 +2581,12 @@
           "takes": "anything",
           "required": false,
           "note": "A row inside the box, 12px over the words: small `Tabs` choosing what is written."
+        },
+        {
+          "name": "readers",
+          "takes": "{ name: string; members?: ReadonlySet<string> }",
+          "required": false,
+          "note": "Only these people read what is written here, `name` saying who they are (\"Leadership\"): a mention of anyone else draws a line in the box, \"Juan Foley isn't in Leadership and won't see this.\", in a send and in an edit."
         },
         {
           "name": "sendLabel",
