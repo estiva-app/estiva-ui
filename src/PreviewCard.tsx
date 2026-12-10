@@ -114,6 +114,10 @@ export function PreviewCard({ content, children, side = 'right', delay = OPEN_DE
   }
   const tapHandlers = openOnTap
     ? {
+        // A mouse arriving after a tap (a laptop with a touch screen) is a mouse again, so its leave closes the card.
+        onPointerEnter: (event: PointerEvent) => {
+          lastPointer.current = event.pointerType
+        },
         onPointerDown: (event: PointerEvent) => {
           press.current = { pointerType: event.pointerType, wasOpen: open }
           lastPointer.current = event.pointerType

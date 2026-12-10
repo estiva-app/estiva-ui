@@ -173,6 +173,36 @@ describe('PreviewCard', () => {
     expect(screen.queryByText('The rest of it')).not.toBeNull()
   })
 
+  it('with openOnTap, a mouse that comes after a tap closes the card by leaving, as a mouse does', async () => {
+    vi.useFakeTimers()
+    render(
+      <PreviewCard content={<span>The rest of it</span>} openOnTap>
+        <span>A dot</span>
+      </PreviewCard>,
+    )
+    const dot = screen.getByText('A dot')
+    const trigger = dot.parentElement!
+    fireEvent.pointerDown(dot, { pointerType: 'touch' })
+    fireEvent.pointerUp(dot, { pointerType: 'touch' })
+    fireEvent.click(dot)
+    fireEvent.click(dot)
+    expect(screen.queryByText('The rest of it')).toBeNull()
+    // The same laptop's mouse rests on it, then moves off.
+    fireEvent.pointerEnter(trigger, { pointerType: 'mouse' })
+    fireEvent.mouseEnter(trigger)
+    fireEvent.mouseMove(trigger)
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(screen.queryByText('The rest of it')).not.toBeNull()
+    fireEvent.pointerLeave(trigger, { pointerType: 'mouse' })
+    fireEvent.mouseLeave(trigger)
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(screen.queryByText('The rest of it')).toBeNull()
+  })
+
   it('with openOnTap, a tap on a touch screen opens the card and a second tap closes it', async () => {
     const user = userEvent.setup()
     render(
