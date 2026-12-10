@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.141.1 — 2026-12-10
+
+**A row's "who, when" with an agent's ✦ keeps the name whole** (WHA-8, checked on Leaf's production: "Miky ✦, 32m ago"
+drew as "M.. ✦, 32m ago"). The words are one line that cuts at its end, as plain words do, instead of a flex row whose
+name gave way first.
+
 ## 0.141.0 — 2026-12-10
 
 **A page's last change and a row's "who, when" can name a person's agent** (WHA-8, Leaf: "Edited … by Miky" and "Miky,
