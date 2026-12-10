@@ -58,7 +58,8 @@ export function TooltipProvider({ delay = OPEN_DELAY, closeDelay, timeout, child
 /** `ComponentPropsWithRef` because the pill is what `Tooltip.Popup` renders —
  *  Base UI merges its own props and ref into this element, so both must land. */
 export interface TooltipProps extends Omit<ComponentPropsWithRef<'div'>, 'children'> {
-  label: string
+  /** Words; a node only for an icon inside them, such as the sparkles after a person's agent in "who reacted". */
+  label: ReactNode
   /** The key that does the same thing, drawn as the `Kbd` chip after the label.
    *  Pass it already formatted for the platform — this renders, it does not
    *  decide whether the modifier is a glyph or a word. */
@@ -81,7 +82,8 @@ export function Tooltip({ label, shortcut, className, ...props }: TooltipProps) 
 }
 
 export interface WithTooltipProps {
-  label: string
+  /** Words; a node only for an icon inside them (see `TooltipProps.label`). */
+  label: ReactNode
   /** Passed straight to the surface — see `TooltipProps.shortcut`. */
   shortcut?: string
   placement?: 'top' | 'bottom'
@@ -109,7 +111,7 @@ const VIEWPORT_PAD = 8
  * untouchable, as it has always been — a tooltip is not somewhere you can put
  * the pointer, and anything you must reach belongs in a Menu or a dialog.
  */
-function TooltipSurface({ label, shortcut, placement }: { label: string; shortcut?: string; placement: 'top' | 'bottom' }) {
+function TooltipSurface({ label, shortcut, placement }: { label: ReactNode; shortcut?: string; placement: 'top' | 'bottom' }) {
   return (
     <BaseTooltip.Portal>
       <BaseTooltip.Positioner

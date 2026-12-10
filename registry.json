@@ -4,7 +4,7 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.139.1",
+    "packageVersion": "0.140.0",
     "exports": 273,
     "typeExports": 293,
     "files": null
@@ -10248,6 +10248,12 @@
           "note": "Who is looking: their pills are lit, and \"who reacted\" says \"you\"."
         },
         {
+          "name": "agentOf",
+          "takes": "a handler",
+          "required": false,
+          "note": "The agent behind a reactor drawn as its person: \"who reacted\" draws the sparkles after that name."
+        },
+        {
           "name": "onToggle",
           "takes": "a handler",
           "required": false,
@@ -13219,9 +13225,9 @@
       "props": [
         {
           "name": "label",
-          "takes": "text",
+          "takes": "anything",
           "required": true,
-          "note": null
+          "note": "Words; a node only for an icon inside them, such as the sparkles after a person's agent in \"who reacted\"."
         },
         {
           "name": "shortcut",
@@ -13973,9 +13979,9 @@
       "props": [
         {
           "name": "label",
-          "takes": "text",
+          "takes": "anything",
           "required": true,
-          "note": null
+          "note": "Words; a node only for an icon inside them (see `TooltipProps.label`)."
         },
         {
           "name": "shortcut",

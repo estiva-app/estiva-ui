@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { ReactionRow, whoReacted } from './ReactionRow'
 
 const OPTIONS = [
@@ -59,6 +60,16 @@ describe('who reacted', () => {
 
   it('says nothing when nobody holds the emoji', () => {
     expect(whoReacted({ emoji: '👍', by: [] }, nameOf, OPTIONS, 'me')).toBe('')
+  })
+
+  it("draws a person's agent as the person with the sparkles, and names the agent to a screen reader", async () => {
+    const user = userEvent.setup()
+    const agentOf = (id: string) => (id === 'b' ? { name: 'Claude (steered by Person two)' } : undefined)
+    render(<ReactionRow reactions={[{ emoji: '👍', by: ['a', 'b', 'me'] }]} options={OPTIONS} nameOf={nameOf} viewer="me" agentOf={agentOf} />)
+    await user.hover(screen.getByRole('button', { name: 'Makes sense, 3' }))
+    const tip = await screen.findByRole('tooltip')
+    expect(tip.textContent).toBe('Person one, Person two, by Claude (steered by Person two) and you reacted with Makes sense')
+    expect(tip.querySelectorAll('svg')).toHaveLength(1)
   })
 
   it('counts the names past eight', () => {
