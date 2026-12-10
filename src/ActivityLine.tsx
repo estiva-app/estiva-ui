@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react'
+import type { ConversationPerson } from './ConversationCard'
 import { cn } from './cn'
 import { Link } from './Link'
 import { MenuItemBody, menuItemClassName } from './Menu'
@@ -7,7 +8,7 @@ import { Person } from './Person'
 
 export interface ActivityLineProps {
   /** Who did it: their face and name. */
-  person: { name: string; picture?: string; bot?: boolean }
+  person: ConversationPerson
   /** What they did, after their name: "replied to you", "reacted 👍 to your message". The app's words. */
   did: string
   /** When, short: "2h", "Fri 14:02". At the right of the first line, in a count's type. */
@@ -42,7 +43,7 @@ export function ActivityLine({ person, did, time, mark, where, words, seen = fal
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-1.5">
           <span className={cn('flex min-w-0 shrink-0 text-body-2-strong', seen ? 'text-text-secondary' : 'text-text-primary')}>
-            <Person size={16} name={person.name} {...(person.picture ? { picture: person.picture } : {})} {...(person.bot ? { bot: true } : {})} />
+            <Person size={16} name={person.name} {...(person.picture ? { picture: person.picture } : {})} {...(person.bot ? { bot: true } : {})} {...(person.agent ? { agent: person.agent } : {})} />
           </span>
           <span className="min-w-0 truncate text-body-2 text-text-secondary">{did}</span>
           <MetaText size="chip" className="ml-auto shrink-0">

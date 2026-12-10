@@ -21,7 +21,7 @@ import { Person, type PersonProps } from './Person'
  * What it opens — the menu and everything in it — stays in the app.
  */
 export interface PersonTriggerProps
-  extends Omit<PersonProps, 'className'>,
+  extends Omit<PersonProps, 'className' | 'agent'>,
     Omit<ComponentPropsWithRef<'button'>, 'children'> {
   /** Whether what it opens is open — the row shape holds its hover fill while so. */
   open?: boolean

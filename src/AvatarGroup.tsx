@@ -1,4 +1,4 @@
-import { Avatar } from './Avatar'
+import { Avatar, type AgentOf } from './Avatar'
 
 /**
  * Up to three overlapping 24px faces with a `bg-surface` ring — Peek's member
@@ -22,6 +22,8 @@ export interface AvatarGroupMember {
   picture?: string
   /** An agent: its face is a robot, as Avatar's `bot`. */
   bot?: boolean
+  /** Their agent did it: the person's face with the agent mark, as Avatar's `agent`. */
+  agent?: AgentOf
 }
 
 export interface AvatarGroupProps {
@@ -62,14 +64,15 @@ export function AvatarGroup({ members, size = 24, on = 'surface' }: AvatarGroupP
         */
         <span
           key={i}
-          className="relative flex rounded-sm"
+          // A face with the agent mark sits over its neighbour, or the next face hides the mark.
+          className={member.agent ? 'relative z-[1] flex rounded-sm' : 'relative flex rounded-sm'}
           /* eslint-disable-next-line no-restricted-syntax -- @estiva-escape: the ring's width is the `ring` prop, so it cannot be a class; its colour is the surface token */
           style={{ marginRight: -overlap, boxShadow: `0 0 0 ${ring}px var(--bg-${on})` }}
         >
           {/* Each face says whose it is: a stack stands on its own, with no
               name beside it to borrow. It read as its initials before —
               "AD BC CD" — which is the drawing, not the person. */}
-          <Avatar size={size} name={member.name} src={member.picture} bot={member.bot} label={member.name} />
+          <Avatar size={size} name={member.name} src={member.picture} bot={member.bot} label={member.name} agent={member.agent} on={on} />
         </span>
       ))}
     </div>

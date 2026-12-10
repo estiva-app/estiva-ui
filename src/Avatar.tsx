@@ -1,5 +1,6 @@
 import { Avatar as BaseAvatar } from '@base-ui/react/avatar'
-import { IconUserFilled } from '@tabler/icons-react'
+import { IconSparkles, IconUserFilled } from '@tabler/icons-react'
+import { WithTooltip } from './Tooltip'
 import { usePictureFor } from './AppProvider'
 import { cn } from './cn'
 
@@ -81,7 +82,56 @@ export interface AvatarProps {
    * Its picture still wins when it has one. Never worked out from the name: "steered by" is a name, not a marker.
    */
   bot?: boolean
+  /**
+   * **The person's agent did it**: the face stays the person's — their picture, their initials — and a small lime disc
+   * with sparkles on its corner says their agent wrote or changed this (Miky's pick, 9 December). Pointing at the face
+   * names the agent. `name` and `src` are the person's, never the agent's.
+   * why: https://github.com/estiva-app/estiva-docs/blob/main/decisions/a-persons-agent-is-with-them-wherever-they-are-and-is-never-a-member-beside-them.md
+   */
+  agent?: AgentOf
+  /** What the face sits on, so the mark's ring reads as a gap. Default `surface`. */
+  on?: 'surface' | 'inset' | 'elevated'
   className?: string
+}
+
+/** The agent behind a face or a name drawn as its person: its own name, and the why of the change when it has one. */
+export interface AgentOf {
+  /** The agent's own name, "Claude (steered by Miky)". */
+  name: string
+  /** Why it made the change, where the change carries one (a history line). */
+  why?: string
+}
+
+/**
+ * The agent mark on a face's corner: a lime disc — the colour every agent already has — with sparkles on it, ringed in
+ * what the face sits on so it reads as cut out of the corner. The disc is half the face, never under 8px; below a 10px
+ * disc (a face under 20px) the sparkles cannot be read, so the disc is drawn plain.
+ */
+function AgentBadge({ size, on }: { size: number; on: 'surface' | 'inset' | 'elevated' }) {
+  const disc = Math.max(8, Math.round(size * 0.5))
+  const ring = size <= 20 ? 1 : 1.5
+  const offset = -Math.round(disc * 0.25)
+  const glyph = Math.round(disc * 0.78)
+  return (
+    <span
+      aria-hidden
+      className="absolute flex items-center justify-center rounded-full"
+      style={{
+        /* eslint-disable no-restricted-syntax -- @estiva-escape: a size that follows the face, the agents' lime (a
+           palette, as AGENT_HUE), and a ring the colour of what the face sits on. */
+        width: disc,
+        height: disc,
+        right: offset,
+        bottom: offset,
+        background: groundFor(AGENT_HUE),
+        color: '#08121c',
+        boxShadow: `0 0 0 ${ring}px var(--bg-${on})`,
+        /* eslint-enable no-restricted-syntax */
+      }}
+    >
+      {disc >= 10 && <IconSparkles size={glyph} stroke={2} />}
+    </span>
+  )
 }
 
 /**
@@ -121,7 +171,20 @@ function AgentFace({ size }: { size: number }) {
   )
 }
 
-export function Avatar({ src, name, alt = '', size = 36, label: spoken, bot = false, className }: AvatarProps) {
+export function Avatar({ agent, on = 'surface', ...props }: AvatarProps) {
+  if (!agent) return <Face {...props} />
+  return (
+    <WithTooltip inline label={agent.name} wrapperClassName="relative">
+      {/* The caller's class places the whole face, mark included, as it places a face with none. */}
+      <span className={cn('relative inline-flex shrink-0 rounded-sm', props.className)}>
+        <Face {...props} className={undefined} label={props.label ? `${props.label}, by ${agent.name}` : undefined} />
+        <AgentBadge size={props.size ?? 36} on={on} />
+      </span>
+    </WithTooltip>
+  )
+}
+
+function Face({ src, name, alt = '', size = 36, label: spoken, bot = false, className }: Omit<AvatarProps, 'agent' | 'on'>) {
   const label = name || alt
   // No picture handed in: the app's own, when it has said where pictures live (`AppProvider`).
   const pictureFor = usePictureFor()

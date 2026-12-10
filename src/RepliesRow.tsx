@@ -1,4 +1,5 @@
 import { IconChevronRight, IconMessage2 } from '@tabler/icons-react'
+import type { ConversationPerson } from './ConversationCard'
 import { AvatarGroup } from './AvatarGroup'
 import { Chip } from './Chip'
 import { cn } from './cn'
@@ -8,7 +9,7 @@ export interface RepliesRowProps {
   /** How many replies. */
   count: number
   /** Who replied: their faces. */
-  faces?: readonly { name: string; picture?: string; bot?: boolean }[]
+  faces?: readonly ConversationPerson[]
   /** The last reply's time, in the app's words. */
   last?: string
   /** "1 new": a reply you have not read. */
@@ -45,7 +46,7 @@ export function RepliesRow({ count, faces, last, isNew = false, newCount, urgent
     <>
       {withFaces && (
         <span className="flex shrink-0 items-center">
-          <AvatarGroup size={18} members={faces.map((f) => ({ name: f.name, picture: f.picture, bot: f.bot }))} />
+          <AvatarGroup size={18} members={faces.map((f) => ({ name: f.name, picture: f.picture, bot: f.bot, agent: f.agent }))} />
         </span>
       )}
       <IconMessage2
