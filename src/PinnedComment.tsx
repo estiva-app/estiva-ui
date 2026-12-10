@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { NameWithAgent } from './AgentStar'
 import { Avatar } from './Avatar'
 import { Card } from './Card'
 import type { ConversationPerson } from './ConversationCard'
@@ -39,8 +40,10 @@ export function PinnedComment({ author, time, at: given, words, deleted = false,
       ) : (
         <div className="flex flex-col p-2">
           <div className="flex items-center gap-2">
-            <Avatar size={24} src={author.picture} alt={author.name} bot={author.bot} />
-            <span className="min-w-0 truncate text-body-2-strong text-text-primary">{author.name}</span>
+            <Avatar size={24} src={author.picture} alt={author.name} bot={author.bot} agent={author.agent} on="elevated" />
+            <span className="flex min-w-0 text-body-2-strong text-text-primary">
+              <NameWithAgent name={author.name} agent={author.agent} />
+            </span>
             <MetaText className="shrink-0">
               {at === undefined ? (
                 time

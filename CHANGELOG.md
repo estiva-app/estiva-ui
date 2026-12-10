@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.140.0 — 2026-12-10
+
+**A thread's pinned comment and a reaction's "who reacted" draw a person's agent too** (WHA-4, Peek's review: the
+thread a person's Claude started showed the person with no mark, and the reaction tooltip had only text). `PinnedComment`
+passes its author's `agent` to the face and draws the sparkles after the name, as `ConversationCard` does.
+`ReactionRow` takes `agentOf?: (id) => AgentOf | undefined`: a reactor it names is drawn as the person with the sparkles
+after the name, and a screen reader hears "…, by <agent>" (Miky, 10 Dec: the same sparkles as on every card). To allow
+the icon, `Tooltip` and `WithTooltip` take `label: ReactNode` (was `string`). Additive: no caller changes.
+
 ## 0.139.1 — 2026-12-10
 
 **A tapped-open `PreviewCard` stays open** (WHA-3: tapping the agent's sparkles on a phone showed nothing). A touch

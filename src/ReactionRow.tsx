@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { IconMoodPlus } from '@tabler/icons-react'
+import { useState, type ReactNode } from 'react'
+import { IconMoodPlus, IconSparkles } from '@tabler/icons-react'
+import type { AgentOf } from './Avatar'
 import { cn } from './cn'
 import { IconButton } from './IconButton'
 import { Popover } from './Popover'
@@ -32,16 +33,56 @@ const NAMED = 8
 
 const meaningOf = (options: readonly ReactionOption[], emoji: string) => options.find((o) => o.emoji === emoji)?.label ?? emoji
 
-/** "Person one, Person two and you reacted with Makes sense". */
-export function whoReacted(reaction: ReactionCount, nameOf: (id: string) => string, options: readonly ReactionOption[], viewer?: string): string {
-  if (reaction.by.length === 0) return ''
-  const others = reaction.by.filter((id) => id !== viewer).map(nameOf)
+/** Each name "who reacted" says, in order, with the words before it; the first starts with a capital. */
+function namesOf(reaction: ReactionCount, nameOf: (id: string) => string, viewer?: string): { id?: string; text: string; before: string }[] {
+  const others = reaction.by.filter((id) => id !== viewer)
   const you = viewer !== undefined && reaction.by.includes(viewer)
   const named = others.slice(0, you ? NAMED - 1 : NAMED)
   const rest = others.length - named.length
-  const names = [...named, ...(rest > 0 ? [`${rest} more`] : []), ...(you ? ['you'] : [])]
-  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '')
-  return `${list.charAt(0).toUpperCase()}${list.slice(1)} reacted with ${meaningOf(options, reaction.emoji)}`
+  const names: { id?: string; text: string }[] = [...named.map((id) => ({ id, text: nameOf(id) })), ...(rest > 0 ? [{ text: `${rest} more` }] : []), ...(you ? [{ text: 'you' }] : [])]
+  return names.map((n, i) => ({
+    ...n,
+    text: i === 0 ? `${n.text.charAt(0).toUpperCase()}${n.text.slice(1)}` : n.text,
+    before: i === 0 ? '' : i === names.length - 1 ? ' and ' : ', ',
+  }))
+}
+
+/** "Person one, Person two and you reacted with Makes sense". */
+export function whoReacted(reaction: ReactionCount, nameOf: (id: string) => string, options: readonly ReactionOption[], viewer?: string): string {
+  if (reaction.by.length === 0) return ''
+  return `${namesOf(reaction, nameOf, viewer)
+    .map((n) => n.before + n.text)
+    .join('')} reacted with ${meaningOf(options, reaction.emoji)}`
+}
+
+/**
+ * `whoReacted` as the tooltip draws it: a reactor who is a person's agent is named as the person with the sparkles
+ * after the name, as on every face and name their agent wrote (Miky, 10 December, WHA-4). With no such reactor, the
+ * same words.
+ * why: https://github.com/estiva-app/estiva-docs/blob/main/decisions/a-persons-agent-is-with-them-wherever-they-are-and-is-never-a-member-beside-them.md
+ */
+function whoReactedLabel(reaction: ReactionCount, nameOf: (id: string) => string, options: readonly ReactionOption[], viewer?: string, agentOf?: (id: string) => AgentOf | undefined): ReactNode {
+  const names = namesOf(reaction, nameOf, viewer).map((n) => ({ ...n, agent: n.id === undefined ? undefined : agentOf?.(n.id) }))
+  if (!names.some((n) => n.agent)) return whoReacted(reaction, nameOf, options, viewer)
+  return (
+    <span>
+      {names.map((n, i) => (
+        <span key={i}>
+          {n.before}
+          {n.agent ? (
+            <span className="inline-flex items-center gap-0.5">
+              {n.text}
+              <IconSparkles size={12} stroke={1.75} aria-hidden />
+              <span className="sr-only">, by {n.agent.name}</span>
+            </span>
+          ) : (
+            n.text
+          )}
+        </span>
+      ))}
+      {` reacted with ${meaningOf(options, reaction.emoji)}`}
+    </span>
+  )
 }
 
 export interface AddReactionButtonProps {
@@ -92,6 +133,8 @@ export interface ReactionRowProps {
   nameOf: (id: string) => string
   /** Who is looking: their pills are lit, and "who reacted" says "you". */
   viewer?: string
+  /** The agent behind a reactor drawn as its person: "who reacted" draws the sparkles after that name. */
+  agentOf?: (id: string) => AgentOf | undefined
   /**
    * Your reaction on or off. Absent, the row only shows (read-only, signed out). In a `ConversationCard`, answering
    * with what the relay said lets the card say why a refused one did not go through.
@@ -103,13 +146,13 @@ export interface ReactionRowProps {
 /** What the relay said about a reaction; `reason` as it came, said in plain words by the card. */
 export type ReactionAnswer = { accepted: true } | { accepted: false; reason: unknown }
 
-export function ReactionRow({ reactions, options, nameOf, viewer, onToggle, className }: ReactionRowProps) {
+export function ReactionRow({ reactions, options, nameOf, viewer, agentOf, onToggle, className }: ReactionRowProps) {
   const shown = reactions.filter((r) => r.by.length > 0)
   if (shown.length === 0) return null
   return (
     <div data-reaction-row className={cn('flex flex-wrap items-center gap-1', className)}>
       {shown.map((r) => (
-        <WithTooltip key={r.emoji} label={whoReacted(r, nameOf, options, viewer)}>
+        <WithTooltip key={r.emoji} label={whoReactedLabel(r, nameOf, options, viewer, agentOf)}>
           <Reaction
             emoji={r.emoji}
             count={r.by.length}
