@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react'
+import type { MouseEvent, ReactElement, ReactNode } from 'react'
 import { Avatar, type AgentOf } from './Avatar'
 import type { AvatarGroupMember } from './AvatarGroup'
 import { ListTable, ListTableRow, type ListTableColumn } from './ListTable'
@@ -41,8 +41,11 @@ export interface ItemListRow {
   people?: { person: ItemListPerson } | { members: { faces: AvatarGroupMember[]; count: number } } | null
   /** Done of all, as the small ring. */
   progress?: { done: number; total: number } | null
-  /** When it last moved, in the app's words: "Ana, 1h ago", "3d ago". */
-  when?: string | null
+  /**
+   * When it last moved, in the app's words: "Ana, 1h ago", "3d ago". Words with the ✦ in them when someone's agent made
+   * the change: `<><NameWithAgent name="Ana" agent={…} />, 1h ago</>`.
+   */
+  when?: string | ReactElement | null
   /** Rows under it, in the same columns, folding. */
   rows?: ItemListRow[]
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void

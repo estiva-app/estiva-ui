@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IconDotsVertical, IconSquareRounded } from '@tabler/icons-react'
+import { NameWithAgent } from './AgentStar'
 import { Breadcrumb } from './Breadcrumb'
 import { Button } from './Button'
 import { MembersPill } from './MembersPill'
@@ -80,6 +81,19 @@ describe('PageHeader', () => {
     const when = screen.getByText('Edited 2 minutes ago')
     expect(screen.queryByRole('tooltip')).toBeNull()
     await user.hover(when)
+    expect((await screen.findByRole('tooltip')).textContent).toBe('31 October 2026, 14:02')
+  })
+
+  it("names a person's agent in the last-change words, and still says the exact time", async () => {
+    const user = userEvent.setup()
+    const label = (
+      <>
+        Edited 2 minutes ago by <NameWithAgent name="Ana" agent={{ name: 'Claude (steered by Ana)' }} />
+      </>
+    )
+    const { container } = render(<PageHeader title="Item one" time={{ label, exact: '31 October 2026, 14:02' }} />)
+    expect(container.textContent).toContain('Edited 2 minutes ago by Ana, by Claude (steered by Ana)')
+    await user.hover(screen.getByText(/Edited 2 minutes ago/))
     expect((await screen.findByRole('tooltip')).textContent).toBe('31 October 2026, 14:02')
   })
 

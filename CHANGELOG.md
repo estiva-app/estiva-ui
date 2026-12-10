@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.141.0 — 2026-12-10
+
+**A page's last change and a row's "who, when" can name a person's agent** (WHA-8, Leaf: "Edited … by Miky" and "Miky,
+2h ago" were text only, so the sparkles after the name could not be drawn there). `PageHeader`'s `time.label` and
+`ItemList`'s `when` take `string | ReactElement` (were `string`): pass words with `NameWithAgent` in them. The exact
+time stays in the tooltip. Additive: no caller changes.
+
 ## 0.140.0 — 2026-12-10
 
 **A thread's pinned comment and a reaction's "who reacted" draw a person's agent too** (WHA-4, Peek's review: the
