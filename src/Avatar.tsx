@@ -175,8 +175,9 @@ export function Avatar({ agent, on = 'surface', ...props }: AvatarProps) {
   if (!agent) return <Face {...props} />
   return (
     <WithTooltip inline label={agent.name} wrapperClassName="relative">
-      <span className="relative inline-flex shrink-0 rounded-sm">
-        <Face {...props} label={props.label ? `${props.label}, by ${agent.name}` : undefined} />
+      {/* The caller's class places the whole face, mark included, as it places a face with none. */}
+      <span className={cn('relative inline-flex shrink-0 rounded-sm', props.className)}>
+        <Face {...props} className={undefined} label={props.label ? `${props.label}, by ${agent.name}` : undefined} />
         <AgentBadge size={props.size ?? 36} on={on} />
       </span>
     </WithTooltip>

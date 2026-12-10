@@ -2,12 +2,11 @@ import { IconSparkles } from '@tabler/icons-react'
 import type { AgentOf } from './Avatar'
 import { cn } from './cn'
 import { PreviewCard } from './PreviewCard'
-import { WithTooltip } from './Tooltip'
 
 /**
  * The sparkles after a person's name where their agent wrote or changed it (Miky's pick, 9 December: the same sparkles
- * as on the face). The name is the person's; the sparkles say their agent did it, and pointing at them names the agent —
- * with the change's why, when it has one, in a preview card rather than a one-line tooltip. On a touch screen a tap does.
+ * as on the face). The name is the person's; the sparkles say their agent did it, and pointing at them opens a small
+ * card naming the agent, with the change's why when it has one. On a touch screen a tap does.
  *
  * Where no face is drawn (a history sentence, "written by", a reaction's tooltip) the sparkles alone carry it.
  * why: https://github.com/estiva-app/estiva-docs/blob/main/decisions/a-persons-agent-is-with-them-wherever-they-are-and-is-never-a-member-beside-them.md
@@ -21,29 +20,27 @@ export function AgentStar({ agent, className }: AgentStarProps) {
   const mark = (
     <span className={cn('inline-flex items-center text-text-secondary', className)}>
       <IconSparkles size={13} stroke={1.75} aria-hidden />
-      <span className="sr-only">, by {agent.name}</span>
+      <span className="sr-only">
+        , by {agent.name}
+        {agent.why ? `: ${agent.why}` : ''}
+      </span>
     </span>
   )
-  if (agent.why)
-    return (
-      <PreviewCard
-        side="top"
-        openOnTap
-        wrapperClassName="inline-flex"
-        content={
-          <div className="flex max-w-[280px] flex-col gap-1 p-3">
-            <span className="text-body-2-strong text-text-primary">{agent.name}</span>
-            <span className="text-body-2 text-text-secondary">{agent.why}</span>
-          </div>
-        }
-      >
-        {mark}
-      </PreviewCard>
-    )
+  // A preview card even with no why: a tooltip opens only on pointing, and on a phone a tap must name the agent too.
   return (
-    <WithTooltip inline label={agent.name}>
+    <PreviewCard
+      side="top"
+      openOnTap
+      wrapperClassName="inline-flex"
+      content={
+        <div className="flex max-w-[280px] flex-col gap-1 p-3">
+          <span className="text-body-2-strong text-text-primary">{agent.name}</span>
+          {agent.why && <span className="text-body-2 text-text-secondary">{agent.why}</span>}
+        </div>
+      }
+    >
       {mark}
-    </WithTooltip>
+    </PreviewCard>
   )
 }
 
