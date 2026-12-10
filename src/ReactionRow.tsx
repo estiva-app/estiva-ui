@@ -33,16 +33,26 @@ const NAMED = 8
 
 const meaningOf = (options: readonly ReactionOption[], emoji: string) => options.find((o) => o.emoji === emoji)?.label ?? emoji
 
-/** "Person one, Person two and you reacted with Makes sense". */
-export function whoReacted(reaction: ReactionCount, nameOf: (id: string) => string, options: readonly ReactionOption[], viewer?: string): string {
-  if (reaction.by.length === 0) return ''
-  const others = reaction.by.filter((id) => id !== viewer).map(nameOf)
+/** Each name "who reacted" says, in order, with the words before it; the first starts with a capital. */
+function namesOf(reaction: ReactionCount, nameOf: (id: string) => string, viewer?: string): { id?: string; text: string; before: string }[] {
+  const others = reaction.by.filter((id) => id !== viewer)
   const you = viewer !== undefined && reaction.by.includes(viewer)
   const named = others.slice(0, you ? NAMED - 1 : NAMED)
   const rest = others.length - named.length
-  const names = [...named, ...(rest > 0 ? [`${rest} more`] : []), ...(you ? ['you'] : [])]
-  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '')
-  return `${list.charAt(0).toUpperCase()}${list.slice(1)} reacted with ${meaningOf(options, reaction.emoji)}`
+  const names: { id?: string; text: string }[] = [...named.map((id) => ({ id, text: nameOf(id) })), ...(rest > 0 ? [{ text: `${rest} more` }] : []), ...(you ? [{ text: 'you' }] : [])]
+  return names.map((n, i) => ({
+    ...n,
+    text: i === 0 ? `${n.text.charAt(0).toUpperCase()}${n.text.slice(1)}` : n.text,
+    before: i === 0 ? '' : i === names.length - 1 ? ' and ' : ', ',
+  }))
+}
+
+/** "Person one, Person two and you reacted with Makes sense". */
+export function whoReacted(reaction: ReactionCount, nameOf: (id: string) => string, options: readonly ReactionOption[], viewer?: string): string {
+  if (reaction.by.length === 0) return ''
+  return `${namesOf(reaction, nameOf, viewer)
+    .map((n) => n.before + n.text)
+    .join('')} reacted with ${meaningOf(options, reaction.emoji)}`
 }
 
 /**
@@ -52,34 +62,22 @@ export function whoReacted(reaction: ReactionCount, nameOf: (id: string) => stri
  * why: https://github.com/estiva-app/estiva-docs/blob/main/decisions/a-persons-agent-is-with-them-wherever-they-are-and-is-never-a-member-beside-them.md
  */
 function whoReactedLabel(reaction: ReactionCount, nameOf: (id: string) => string, options: readonly ReactionOption[], viewer?: string, agentOf?: (id: string) => AgentOf | undefined): ReactNode {
-  const others = reaction.by.filter((id) => id !== viewer)
-  const agents = others.map((id) => agentOf?.(id))
-  if (!agents.some(Boolean)) return whoReacted(reaction, nameOf, options, viewer)
-  const you = viewer !== undefined && reaction.by.includes(viewer)
-  const shown = others.slice(0, you ? NAMED - 1 : NAMED)
-  const rest = others.length - shown.length
-  const names: ReactNode[] = [
-    ...shown.map((id, i) => {
-      const agent = agents[i]
-      return agent ? (
-        <span key={id} className="inline-flex items-center gap-0.5">
-          {nameOf(id)}
-          <IconSparkles size={12} stroke={1.75} aria-hidden />
-          <span className="sr-only">, by {agent.name}</span>
-        </span>
-      ) : (
-        <span key={id}>{nameOf(id)}</span>
-      )
-    }),
-    ...(rest > 0 ? [<span key="rest">{`${rest} more`}</span>] : []),
-    ...(you ? [<span key="you">you</span>] : []),
-  ]
+  const names = namesOf(reaction, nameOf, viewer).map((n) => ({ ...n, agent: n.id === undefined ? undefined : agentOf?.(n.id) }))
+  if (!names.some((n) => n.agent)) return whoReacted(reaction, nameOf, options, viewer)
   return (
     <span>
-      {names.map((name, i) => (
+      {names.map((n, i) => (
         <span key={i}>
-          {i === 0 ? '' : i === names.length - 1 ? ' and ' : ', '}
-          {name}
+          {n.before}
+          {n.agent ? (
+            <span className="inline-flex items-center gap-0.5">
+              {n.text}
+              <IconSparkles size={12} stroke={1.75} aria-hidden />
+              <span className="sr-only">, by {n.agent.name}</span>
+            </span>
+          ) : (
+            n.text
+          )}
         </span>
       ))}
       {` reacted with ${meaningOf(options, reaction.emoji)}`}
