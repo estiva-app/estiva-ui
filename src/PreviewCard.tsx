@@ -106,6 +106,10 @@ export function PreviewCard({ content, children, side = 'right', delay = OPEN_DE
     // Base UI opens on focus after its delay, on a timer a tap's close does not cancel: after a touch, a tapped-shut
     // card would open again a moment later. On a touch screen only a tap opens it.
     if (openOnTap && next && details.reason === 'trigger-focus' && lastPointer.current === 'touch') return
+    // A finger lifted also leaves: a touch pointer sends its leave right after the tap, which Base UI reads as the
+    // pointer moving off, and the tapped-open card shut at once (WHA-3, seen in a phone-sized browser). A tap card
+    // closes by a tap, a press outside or Escape.
+    if (openOnTap && !next && details.reason === 'trigger-hover' && lastPointer.current === 'touch') return
     setOpen(next)
   }
   const tapHandlers = openOnTap

@@ -150,6 +150,29 @@ describe('PreviewCard', () => {
     expect(heard).toEqual([true, false])
   })
 
+  it('with openOnTap, the leave a finger sends as it lifts does not shut the card it just opened', async () => {
+    vi.useFakeTimers()
+    render(
+      <PreviewCard content={<span>The rest of it</span>} openOnTap>
+        <span>A dot</span>
+      </PreviewCard>,
+    )
+    const dot = screen.getByText('A dot')
+    const trigger = dot.parentElement!
+    // A finger's tap as a phone sends it, then the leave a touch pointer sends once lifted (pointer events spec).
+    // Fired by hand, because user-event waits on a clock this test fakes.
+    fireEvent.pointerDown(dot, { pointerType: 'touch' })
+    fireEvent.pointerUp(dot, { pointerType: 'touch' })
+    fireEvent.click(dot)
+    expect(screen.getByText('The rest of it')).toBeTruthy()
+    fireEvent.pointerLeave(trigger, { pointerType: 'touch' })
+    fireEvent.mouseLeave(trigger)
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(screen.queryByText('The rest of it')).not.toBeNull()
+  })
+
   it('with openOnTap, a tap on a touch screen opens the card and a second tap closes it', async () => {
     const user = userEvent.setup()
     render(
