@@ -118,7 +118,7 @@ export function ItemList({ 'aria-label': label, rows }: { 'aria-label': string; 
         cell(row.people, (people) => <People people={people} />),
         cell(row.progress, (progress) => <ProgressRing done={progress.done} total={progress.total} />),
         // Words with an agent's ✦ sit above the row's covering link, so pointing or a tap names the agent (WHA-8).
-        cell(row.when, (when) => (typeof when === 'string' ? when : <span className="relative inline-flex min-w-0 items-center">{when}</span>)),
+        cell(row.when, (when) => (typeof when === 'string' ? when : <span className="relative min-w-0 truncate">{when}</span>)),
       ]}
     >
       {row.rows?.length ? row.rows.map(draw) : undefined}
