@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.139.1 — 2026-12-10
+
+**A tapped-open `PreviewCard` stays open** (WHA-3: tapping the agent's sparkles on a phone showed nothing). A touch
+pointer sends its leave right after the tap, and Base UI read that as the pointer moving off, so a card with
+`openOnTap` shut the moment it opened, in a real browser though not in jsdom. With `openOnTap`, a close for the
+pointer leaving is now ignored after a touch; the card closes on a second tap, a press outside or Escape. Affects
+every `openOnTap` card (Peek's dot beside a page's title, ACT-4). No caller changes.
+
 ## 0.139.0 — 2026-12-10
 
 **The agent mark: what a person's agent did, drawn as the person** (WHA-3, from the approved prototype on

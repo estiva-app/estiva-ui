@@ -31,6 +31,8 @@ export function AgentStar({ agent, className }: AgentStarProps) {
     <PreviewCard
       side="top"
       openOnTap
+      // As wide as its words: a name alone in a 360px card reads as an empty box.
+      className="w-auto"
       wrapperClassName="inline-flex"
       content={
         <div className="flex max-w-[280px] flex-col gap-1 p-3">
