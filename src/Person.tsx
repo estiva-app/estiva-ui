@@ -1,5 +1,6 @@
 import { cn } from './cn'
-import { Avatar } from './Avatar'
+import { Avatar, type AgentOf } from './Avatar'
+import { AgentStar } from './AgentStar'
 
 /**
  * A face beside a name. Ship's Person (2026-09-01), which was Peek's minus
@@ -22,20 +23,23 @@ export interface PersonProps {
   picture?: string
   /** An agent: its face is a robot, as Avatar's `bot`. */
   bot?: boolean
+  /** Their agent did it: the person's face with the agent mark, and the sparkles after the name (AgentStar). */
+  agent?: AgentOf
   /** Shown in place of a missing name. */
   fallback?: string
   size?: number
   className?: string
 }
 
-export function Person({ name, picture, bot, fallback = '—', size = 20, className }: PersonProps) {
+export function Person({ name, picture, bot, agent, fallback = '—', size = 20, className }: PersonProps) {
   return (
     // gap-2: the face-to-name distance is one rule (8px) wherever a person
     // appears — Katerina, 2026-09-01, set on Person so PersonTrigger and every
     // row agree by construction.
     <span className={cn('flex min-w-0 items-center gap-2', className)}>
-      <Avatar name={name} src={picture} bot={bot} size={size} />
+      <Avatar name={name} src={picture} bot={bot} agent={agent} size={size} />
       <span className={cn('truncate', !name && 'text-text-muted')}>{name ?? fallback}</span>
+      {agent && <AgentStar agent={agent} className="-ml-1" />}
     </span>
   )
 }

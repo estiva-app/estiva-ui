@@ -1,7 +1,8 @@
 import { useContext, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { refusalReason } from '@estiva-app/conversation'
 import { IconArrowNarrowRight, IconCircleCheck, IconDotsVertical } from '@tabler/icons-react'
-import { Avatar } from './Avatar'
+import { Avatar, type AgentOf } from './Avatar'
+import { NameWithAgent } from './AgentStar'
 import { Card } from './Card'
 import { cn } from './cn'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -28,6 +29,8 @@ export interface ConversationPerson {
   picture?: string
   /** An agent: its face is a robot, as Avatar's `bot`. */
   bot?: boolean
+  /** Their agent wrote it: the person's face with the agent mark, and the sparkles after the name (AgentStar). */
+  agent?: AgentOf
 }
 
 /** What a comment and a reply share. */
@@ -205,9 +208,11 @@ function Head({ author, time, at, timeHref, timeLabel, edited, isNew, urgent, me
     <div className="flex w-full items-center gap-2">
       <div data-head className="flex min-w-0 flex-1 items-center gap-2" style={end === undefined ? undefined : { maskImage: fadeBefore(end), WebkitMaskImage: fadeBefore(end) }}>
         <span data-face className="relative flex shrink-0">
-          <Avatar size={24} src={author.picture} alt={author.name} bot={author.bot} />
+          <Avatar size={24} src={author.picture} alt={author.name} bot={author.bot} agent={author.agent} />
         </span>
-        <span className="min-w-0 truncate text-body-2-strong text-text-primary">{author.name}</span>
+        <span className="flex min-w-0 text-body-2-strong text-text-primary">
+          <NameWithAgent name={author.name} agent={author.agent} />
+        </span>
         <When time={time} at={at} timeHref={timeHref} timeLabel={timeLabel} />
         <EditedMarker edited={edited} />
         {meta}
@@ -314,7 +319,7 @@ function Editing({ author, heading, children }: { author: ConversationPerson; he
       {/* Where it was said stays while it is edited: the card keeps its height and its place. */}
       {!!heading && <div className="w-full pb-2">{heading}</div>}
       <div className="flex items-start gap-2">
-        <Avatar size={24} src={author.picture} alt={author.name} bot={author.bot} className="mt-1 shrink-0" />
+        <Avatar size={24} src={author.picture} alt={author.name} bot={author.bot} agent={author.agent} className="mt-1 shrink-0" />
         <div className="min-w-0 flex-1">{children}</div>
       </div>
     </div>

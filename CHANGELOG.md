@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.139.0 — 2026-12-10
+
+**The agent mark: what a person's agent did, drawn as the person** (WHA-3, from the approved prototype on
+`concept/agent-as-its-person`, 9 Dec). `Avatar` takes `agent?: AgentOf` (`{ name, why? }`): the face stays the
+person's, with a small lime disc carrying sparkles on its corner (a plain disc on a face under 20px), and pointing at
+the face names the agent. `AgentStar` draws the sparkles after a name, naming the agent on pointing, or, when the change
+has a `why`, opening a card with the agent and the why, on a tap too; `NameWithAgent` is a name with it. `agent` passes
+through `Person`, `ConversationCard`'s author and the reply faces of `RepliesRow`, `ActivityLine`, `AvatarGroup` (a
+marked face sits over its neighbour) and `ItemList`. An agent that works for no person keeps `bot` and its robot.
+Additive: no caller changes. Page: People › Agent mark.
+
 ## 0.138.0 — 2026-12-09
 
 **The app's own buttons in a document's selection strip, one of them a menu; and a mark drawn as a hint** (Leaf's
