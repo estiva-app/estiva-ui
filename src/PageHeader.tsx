@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, type ReactElement, type ReactNode } from 'react'
 import { IconLock } from '@tabler/icons-react'
 import { cn } from './cn'
 import { ContainerHeader } from './ContainerHeader'
@@ -44,8 +44,11 @@ export interface PageHeaderProps {
   after?: ReactNode
   /** Quiet words at the right, before the members: counts. A dot between each, each in `MetaText` (in Signal, the mono micro-type). */
   meta?: (string | PageHeaderMeta)[]
-  /** When it last changed, in words — "Edited 2 minutes ago" — 12px italic, with the exact time in a tooltip. */
-  time?: { label: string; exact: string }
+  /**
+   * When it last changed, in words — "Edited 2 minutes ago" — 12px italic, with the exact time in a tooltip. Words with
+   * the ✦ in them when someone's agent made the change: `<>Edited 2 minutes ago by <NameWithAgent … /></>`.
+   */
+  time?: { label: string | ReactElement; exact: string }
   /** Who is in it: a `MembersPill`. */
   members?: ReactNode
   /**

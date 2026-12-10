@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react'
+import type { MouseEvent, ReactElement, ReactNode } from 'react'
 import { Avatar, type AgentOf } from './Avatar'
 import type { AvatarGroupMember } from './AvatarGroup'
 import { ListTable, ListTableRow, type ListTableColumn } from './ListTable'
@@ -41,8 +41,11 @@ export interface ItemListRow {
   people?: { person: ItemListPerson } | { members: { faces: AvatarGroupMember[]; count: number } } | null
   /** Done of all, as the small ring. */
   progress?: { done: number; total: number } | null
-  /** When it last moved, in the app's words: "Ana, 1h ago", "3d ago". */
-  when?: string | null
+  /**
+   * When it last moved, in the app's words: "Ana, 1h ago", "3d ago". Words with the ✦ in them when someone's agent made
+   * the change: `<><NameWithAgent name="Ana" agent={…} />, 1h ago</>`.
+   */
+  when?: string | ReactElement | null
   /** Rows under it, in the same columns, folding. */
   rows?: ItemListRow[]
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void
@@ -82,7 +85,9 @@ function StatusWords({ status }: { status: LinkedStatus }) {
 function People({ people }: { people: NonNullable<ItemListRow['people']> }) {
   if ('person' in people) {
     const { person } = people
-    return <Avatar name={person.name} src={person.picture} bot={person.bot} agent={person.agent} size={16} label={person.name} />
+    const face = <Avatar name={person.name} src={person.picture} bot={person.bot} agent={person.agent} size={16} label={person.name} />
+    // Above the row's covering link, so pointing or a tap names the agent rather than opening the row (WHA-8).
+    return person.agent ? <span className="relative inline-flex">{face}</span> : face
   }
   const { members } = people
   return members.count === 0 ? '0' : <MembersPill readOnly members={members.faces.slice(0, 3)} count={members.count} />
@@ -112,7 +117,8 @@ export function ItemList({ 'aria-label': label, rows }: { 'aria-label': string; 
         cell(row.status, (status) => <StatusWords status={status} />),
         cell(row.people, (people) => <People people={people} />),
         cell(row.progress, (progress) => <ProgressRing done={progress.done} total={progress.total} />),
-        cell(row.when, (when) => when),
+        // Words with an agent's ✦ sit above the row's covering link, so pointing or a tap names the agent (WHA-8).
+        cell(row.when, (when) => (typeof when === 'string' ? when : <span className="relative inline-flex min-w-0 items-center">{when}</span>)),
       ]}
     >
       {row.rows?.length ? row.rows.map(draw) : undefined}
