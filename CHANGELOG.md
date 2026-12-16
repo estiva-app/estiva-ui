@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.142.0 — 2026-12-16
+
+**An Artifact has its own icon** (Leaf, "An Artifact opens in Leaf, in its own look": a page an AI made and saved, told
+from a document by its spark in a team's list, in Ship and in Peek). `ThingKind` gains `'artifact'`, drawn as
+`IconFileSpark`, and `thingKindOf(eventKind, namedType?)` reads a named file (`30852`) of type `osnova.artifact` as one;
+a signal and a named file with no type stay `'file'`. `LinkCardLoading` draws an Artifact's placeholder as a page's.
+
+Minor, because `ThingKind` and `LinkedKind` widen: a caller with an exhaustive `Record<ThingKind, …>` or `switch` must
+add the case. None in Peek, Ship or Leaf has one (grepped); `thingKindOf`'s new argument is optional.
+
 ## 0.141.1 — 2026-12-10
 
 **A row's "who, when" with an agent's ✦ keeps the name whole** (WHA-8, checked on Leaf's production: "Miky ✦, 32m ago"

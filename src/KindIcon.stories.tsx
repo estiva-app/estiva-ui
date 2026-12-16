@@ -19,6 +19,7 @@ const KINDS: { kind: ThingKind; name: string }[] = [
   { kind: 'issue', name: 'Issue' },
   { kind: 'file', name: 'Another app’s file' },
   { kind: 'message', name: 'Message' },
+  { kind: 'artifact', name: 'Artifact' },
 ]
 
 export const Default: Story = {}

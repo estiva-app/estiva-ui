@@ -4,7 +4,7 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.141.1",
+    "packageVersion": "0.142.0",
     "exports": 273,
     "typeExports": 293,
     "files": null
@@ -6295,7 +6295,7 @@
       "props": [
         {
           "name": "kind",
-          "takes": "topic | project | issue | file | message",
+          "takes": "topic | project | issue | file | message | artifact",
           "required": true,
           "note": null
         },
@@ -6326,7 +6326,8 @@
             "project",
             "issue",
             "file",
-            "message"
+            "message",
+            "artifact"
           ]
         },
         {
@@ -12552,7 +12553,7 @@
       "kind": "helper",
       "importPath": "@estiva-app/ui",
       "sourceFile": "src/KindIcon.tsx",
-      "purpose": "The kind of thing behind an event kind: a message is a message, a channel or a bare file is a topic, a project and an issue are themselves, and anything else is another app's file.",
+      "purpose": "The kind of thing behind an event kind: a message is a message, a channel or a bare file is a topic, a project and an issue are themselves, a named file whose type is `osnova.artifact` is an Artifact, and anything else is another app's file.",
       "purposeFrom": "comment",
       "props": [],
       "variants": [],
