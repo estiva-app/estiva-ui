@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.142.1 — 2026-12-16
+
+**An Artifact's link draws its own icon** (CLAUD-7, "An Artifact in Peek and Ship: its chip, card and signals"; story
+16 of the Artifact prototype). `linkStateFrom` and `linkedFrom` drew a link's icon by its event kind alone, so an
+Artifact's chip, row and card wore a signal's file icon. `LinkedSource` takes interop's `namedType` (interop 0.146
+puts it on every read), and a named file of type `osnova.artifact` draws `IconFileSpark`. Its word, "Artifact", comes
+from the reading's noun as before.
+
+Patch: one optional field added; no caller changes.
+
 ## 0.142.0 — 2026-12-16
 
 **An Artifact has its own icon** (Leaf, "An Artifact opens in Leaf, in its own look": a page an AI made and saved, told

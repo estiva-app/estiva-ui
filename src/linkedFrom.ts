@@ -59,6 +59,8 @@ export interface LinkedSource {
   archived?: unknown
   /** When it last changed, in seconds (interop 0.64). */
   changedAt?: number
+  /** A named file's type (`30852`'s `k`, e.g. `osnova.artifact`): an Artifact draws its own icon (interop 0.146). */
+  namedType?: string
   /** How far along it is, as interop counts it for every app (interop 0.102): done over every child not dropped. */
   progress?: { done: number; total: number }
 }
@@ -115,9 +117,9 @@ function colourOf(colour: string | undefined): StatusColour | undefined {
   return COLOURS.find((known) => known === colour)
 }
 
-/** The icon a file draws by its event kind; a document draws a page. */
-function linkedKindOfKind(kind: number): LinkedKind {
-  return kind === KIND_PAGE ? 'page' : thingKindOf(kind)
+/** The icon a file draws by its event kind and, for a named file, its type (an Artifact); a document draws a page. */
+function linkedKindOfKind(kind: number, namedType?: string): LinkedKind {
+  return kind === KIND_PAGE ? 'page' : thingKindOf(kind, namedType)
 }
 
 /** The manifest's `message` widget, wherever it sits in the fallback chain (§13.3). */
@@ -302,7 +304,7 @@ export function linkedFrom<T extends LinkedSource>(object: T, options: LinkedFro
   const author = owner ? undefined : authorOf(object, options.directory)
   return {
     id,
-    kind: linkedKindOfKind(object.kind),
+    kind: linkedKindOfKind(object.kind, object.namedType),
     title: titleOf(object),
     href,
     ...(key ? { key } : {}),
@@ -344,7 +346,7 @@ export function linkStateFrom<T extends LinkedSource>(
     const noun = nounOf(object)
     return {
       state: 'unavailable',
-      kind: linkedKindOfKind(object.kind),
+      kind: linkedKindOfKind(object.kind, object.namedType),
       noun: noun || unread.noun,
       // Its app's name, its type having none: "You can't open this file in Notes".
       ...(noun && !object.noun ? { named: true } : {}),
