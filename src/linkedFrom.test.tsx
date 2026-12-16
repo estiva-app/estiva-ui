@@ -189,6 +189,37 @@ describe('a card built from interop’s projection', () => {
 })
 
 // Katerina, 30 Oct: "there are no metadata in the card, no date no person".
+describe('an Artifact’s link', () => {
+  const ARTIFACT: LinkedSource = {
+    ref: `30852:${OTHER}:review`,
+    address: `30852:${OTHER}:review`,
+    kind: 30852,
+    namedType: 'osnova.artifact',
+    noun: 'artifact',
+    widget: 'card',
+    slots: { title: { value: 'UX review', field: 'title' } },
+    meta: [],
+    actions: [],
+  }
+  const spark = (container: HTMLElement) => container.querySelector('svg.tabler-icon-file-spark') !== null
+
+  it('draws the Artifact icon and says Artifact, as a chip, a row and a card', () => {
+    const link = linkStateFrom(ARTIFACT, UNREAD, options())
+    for (const view of [<LinkChip link={link} />, <LinkRow link={link} />, <LinkCard link={link} />]) {
+      const { container } = render(view)
+      expect(spark(container)).toBe(true)
+      cleanup()
+    }
+    const card = render(<LinkCard link={link} />)
+    expect(within(card.container).getByText(/Artifact/)).toBeTruthy()
+  })
+
+  it('keeps a signal, a named file of another type, on the file icon', () => {
+    const { container } = render(<LinkRow link={linkStateFrom({ ...ARTIFACT, namedType: 'osnova.highlight', noun: 'decision' }, UNREAD, options())} />)
+    expect(spark(container)).toBe(false)
+  })
+})
+
 describe('when it changed, and who made it', () => {
   const now = Math.floor(Date.now() / 1000)
   const PAGE: LinkedSource = {
