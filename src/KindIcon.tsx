@@ -1,4 +1,4 @@
-import { IconBox, IconFile, IconListDetails, IconMessage, IconTarget } from '@tabler/icons-react'
+import { IconBox, IconFile, IconFileSpark, IconListDetails, IconMessage, IconTarget } from '@tabler/icons-react'
 import { cn } from './cn'
 
 /**
@@ -12,8 +12,12 @@ import { cn } from './cn'
  * `topic` is the code's name for an initiative, the word every app shows since
  * 16 November. It wears ◎, as Peek's rail and rows do (Katerina, 18 November);
  * until then it was the dashed circle.
+ *
+ * `artifact` is a page an AI made and saved (TYPES.md `osnova.artifact`), told
+ * from a document at a glance by its spark (the approved Artifact prototype,
+ * Miky, 16 December).
  */
-export type ThingKind = 'topic' | 'project' | 'issue' | 'file' | 'message'
+export type ThingKind = 'topic' | 'project' | 'issue' | 'file' | 'message' | 'artifact'
 
 const ICONS = {
   topic: IconTarget,
@@ -21,6 +25,7 @@ const ICONS = {
   issue: IconListDetails,
   file: IconFile,
   message: IconMessage,
+  artifact: IconFileSpark,
 } satisfies Record<ThingKind, unknown>
 
 /*
@@ -32,13 +37,18 @@ const KIND_CHANNEL = 39000
 const KIND_BARE_FILE = 30840
 const KIND_PROJECT = 30850
 const KIND_ISSUE = 30851
+const KIND_NAMED_FILE = 30852
+const ARTIFACT_TYPE = 'osnova.artifact'
 
 /**
  * The kind of thing behind an event kind: a message is a message, a channel or
- * a bare file is a topic, a project and an issue are themselves, and anything
- * else is another app's file.
+ * a bare file is a topic, a project and an issue are themselves, a named file
+ * whose type is `osnova.artifact` is an Artifact, and anything else is another
+ * app's file. Every named type shares `30852`, so only its type (a file's `k`,
+ * interop's `namedType`) tells an Artifact from a signal.
  */
-export function thingKindOf(eventKind: number | undefined): ThingKind {
+export function thingKindOf(eventKind: number | undefined, namedType?: string): ThingKind {
+  if (eventKind === KIND_NAMED_FILE && namedType === ARTIFACT_TYPE) return 'artifact'
   if (eventKind === KIND_MESSAGE) return 'message'
   if (eventKind === KIND_CHANNEL || eventKind === KIND_BARE_FILE) return 'topic'
   if (eventKind === KIND_PROJECT) return 'project'
