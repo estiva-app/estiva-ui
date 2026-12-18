@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.142.3 — 2026-12-18
+
+**Words typed in a document are not lost when its tab closes** (Leaf, LFB-31; Miky, 18 Dec: "Save on return").
+`DocumentEditor` saves as you leave the text, so a tab closed or reloaded with the caret in it, or before that save was
+answered, lost the words with nothing said. `HeldTyping` takes an optional `kept` store: a text is kept there when its
+save starts and as the page goes, and let go of once saved. The editor opens with a kept text and saves it at once, as
+edited from the text it was typed over, so `merges` merges it with a later save of someone else's; without `merges` the
+"saved a newer version" line asks, as it does while you type. A save also starts as the page begins to leave. New type:
+`KeptTyping`.
+
+Patch: one optional field added; an app that gives no `kept` behaves as before.
+
 ## 0.142.2 — 2026-12-18
 
 **A picture can be read where it sits** (Leaf, LFB-30: "Pictures in a Leaf document show too small"; Katerina, 14 Dec:

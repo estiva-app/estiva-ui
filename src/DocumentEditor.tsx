@@ -60,6 +60,23 @@ export interface HeldTyping {
   register: (key: string, read: () => string | undefined) => () => void
   /** Whether the sign-in has ended: nothing is saved then, and the text is held instead. */
   ended: () => boolean
+  /**
+   * Where a text not yet answered as saved is kept when the page closes, reloads or goes to another address, until the
+   * editor opens on it again and saves it. Without it, a page that closes before the save went out loses the words.
+   */
+  kept?: {
+    read: (key: string) => KeptTyping | undefined
+    /** Called as the page goes, so it must be done when it returns. */
+    keep: (key: string, text: KeptTyping) => void
+    release: (key: string) => void
+  }
+}
+
+/** A text not yet saved, and the saved text it was edited from, which its save must follow. */
+export interface KeptTyping {
+  /** The editor's own document, as JSON. */
+  doc: string
+  from: string
 }
 
 /** What `[` lists, and how. Without it `[` is a bracket. */
@@ -305,7 +322,10 @@ function YourVersion({ words, onUseMine, onDismiss }: { words: string; onUseMine
 
 /** The editor's own document held for this place when the sign-in ended, block ids and all; `null` when none. */
 function heldDocument(hold: HeldTyping | undefined, key: string | undefined): JSONContent | null {
-  const text = hold && key ? hold.text(key) : undefined
+  return asDocument(hold && key ? hold.text(key) : undefined)
+}
+
+function asDocument(text: string | undefined): JSONContent | null {
   if (!text) return null
   try {
     const doc = JSON.parse(text) as JSONContent
@@ -337,6 +357,9 @@ function heldDocument(hold: HeldTyping | undefined, key: string | undefined): JS
  *   and goes to `onLeftUnsaved`.
  * - **The sign-in ending** holds what was typed (`hold`), and the editor opens
  *   with it, unsaved, after the passkey tap.
+ * - **The page closing** before the text is saved, with the caret in it or a
+ *   save still out, keeps the words (`hold.kept`); the editor opens with them
+ *   and saves them, as edited from the text you had.
  *
  * why: https://github.com/estiva-app/estiva-docs/blob/main/decisions/every-app-edits-a-document-with-one-shared-editor.md
  * why: https://github.com/estiva-app/estiva-docs/blob/main/decisions/the-block-editor-kit-lives-in-protocol-and-ui.md
@@ -380,20 +403,6 @@ export function DocumentEditor({
     latest.current = { value, format, codec, hold, references, mentions, upload, readMarkdown, onLeftUnsaved }
   })
   const ended = () => latest.current.hold?.ended() ?? false
-  /*
-    The text the editor holds as saved or loaded. A value that differs is
-    someone else's save: loaded at once while you are not in it, waiting with a
-    line while you are. `saved` is the same, for the editor's callbacks.
-  */
-  const [base, setBase] = useState(value)
-  const saved = useRef(value)
-  // The value your own save replaced: until your save comes back, the value still holds it, and it is not someone else's.
-  const [superseded, setSuperseded] = useState<string | null>(null)
-  // Every text your own saves wrote since someone else's last loaded: an echo of an earlier one can arrive after a later save.
-  const own = useRef(new Set<string>())
-  // A save out: nothing is loaded over the text it carries until it is answered.
-  const [saving, setSaving] = useState(false)
-  const committing = useRef(false)
   // What was typed here when the sign-in last ended, back after the passkey tap and not yet saved.
   // Not when it is what the value already holds (a save out as the sign-in ended went through), or nothing would
   // ever take later changes: only a save clears `restored`, and a save of what is saved sends nothing.
@@ -406,10 +415,51 @@ export function DocumentEditor({
       return null
     }
   })
+  // What was typed here when the page last closed, before it was saved (LFB-31). What was held through a passkey trip is
+  // the later of the two. Nothing is put back into a text that is read only.
+  const [kept] = useState(() => {
+    if (held || readOnly || !holdKey) return null
+    const left = hold?.kept?.read(holdKey)
+    const doc = asDocument(left?.doc)
+    try {
+      return left && doc && codec.write(doc).value !== value ? { doc, from: left.from } : null
+    } catch {
+      return null
+    }
+  })
+  // Whether the app keeps a text of this editor's: one left by the last close counts, whatever came of it.
+  const keeping = useRef(!readOnly && !!holdKey && !!hold?.kept?.read(holdKey))
+  const letGo = useRef(() => {
+    if (!keeping.current || !holdKey) return
+    keeping.current = false
+    latest.current.hold?.kept?.release(holdKey)
+  })
+  /** Keep `doc` until it is saved; a text with nothing unsaved in it is let go of. */
+  const keep = useRef((doc: JSONContent) => {
+    const { codec: words, hold: store } = latest.current
+    if (!store?.kept || !holdKey) return
+    if (words.write(doc).value === saved.current) return letGo.current()
+    keeping.current = true
+    store.kept.keep(holdKey, { doc: JSON.stringify(doc), from: saved.current })
+  })
+  /*
+    The text the editor holds as saved or loaded. A value that differs is
+    someone else's save: loaded at once while you are not in it, waiting with a
+    line while you are. `saved` is the same, for the editor's callbacks.
+  */
+  const [base, setBase] = useState(kept?.from ?? value)
+  const saved = useRef(base)
+  // The value your own save replaced: until your save comes back, the value still holds it, and it is not someone else's.
+  const [superseded, setSuperseded] = useState<string | null>(null)
+  // Every text your own saves wrote since someone else's last loaded: an echo of an earlier one can arrive after a later save.
+  const own = useRef(new Set<string>())
+  // A save out: nothing is loaded over the text it carries until it is answered.
+  const [saving, setSaving] = useState(false)
+  const committing = useRef(false)
   // Until it is saved it is your unsaved text: someone else's save waits behind it, as behind a refused one.
-  const [restored, setRestored] = useState(held !== null)
+  const [restored, setRestored] = useState(held !== null || kept !== null)
   // The text as last typed. Saving on the way out reads this, not the editor, which may already be torn down.
-  const typed = useRef<JSONContent | null>(held)
+  const typed = useRef<JSONContent | null>(held ?? kept?.doc ?? null)
   const again = useRef(false)
   const left = useRef(false)
   /*
@@ -491,7 +541,9 @@ export function DocumentEditor({
         return
       }
       const next = latest.current.codec.write(doc)
-      if (next.value === saved.current) return
+      if (next.value === saved.current) return letGo.current()
+      // Until it is answered, the page can close on it.
+      keep.current(doc)
       committing.current = true
       setSaving(true)
       // The later save wins: whatever the value holds as you save is replaced by yours.
@@ -521,6 +573,7 @@ export function DocumentEditor({
           // A save out as the sign-in ended: what was held then may hold more than this, typed since.
           const store = latest.current.hold
           if (store && holdKey && !store.ended()) store.release(holdKey)
+          letGo.current()
         }
         if (left.current) {
           // Refused because the sign-in ended: the text is held for after the tap, not lost.
@@ -564,8 +617,33 @@ export function DocumentEditor({
   useEffect(() => {
     latestSave.current = save
   }, [save])
+  // Words left by the last close are saved as the editor opens: leaving is what saves a text. Where a save does not merge,
+  // and someone saved since, they wait with the line that says so, and you choose.
+  useEffect(() => {
+    if (kept && (merges || kept.from === latest.current.value)) void latestSave.current(kept.doc)
+    // The text already holds them: that save went through, unheard.
+    else if (!kept && !held) letGo.current()
+    // Once, for what the editor opened with.
+  }, [])
+  // The page going: the save starts at once, and the words are kept in case it does not land. `pagehide` alone is too late
+  // to start one. After the other listeners: the save is not itself a reason to ask "Leave site?".
+  const keepsText = !!hold?.kept && !!holdKey && !readOnly
+  useEffect(() => {
+    if (!keepsText) return
+    const leaving = () => void setTimeout(() => void latestSave.current(typed.current))
+    // While blocks ask, what is kept is the text as you sent it, which asks again.
+    const gone = () => {
+      if (typed.current && !askingNow.current && !latest.current.hold?.ended()) keep.current(typed.current)
+    }
+    window.addEventListener('beforeunload', leaving)
+    window.addEventListener('pagehide', gone)
+    return () => {
+      window.removeEventListener('beforeunload', leaving)
+      window.removeEventListener('pagehide', gone)
+    }
+  }, [keepsText])
   // The text the editor was last set to, so a `base` it already shows is not set again under the caret.
-  const shown = useRef(value)
+  const shown = useRef(base)
 
   const openPicker = () => {
     picking.current = true
@@ -615,7 +693,7 @@ export function DocumentEditor({
         extensions,
       }),
       // Made once. A value coming back must not rebuild the editor under the caret; see the effect below.
-      content: held ?? codec.read(value, format),
+      content: held ?? kept?.doc ?? codec.read(value, format),
       editable: !readOnly,
       editorProps: {
         // Focusable when read only too: the selection strip, and so Comment on its words, shows only in a focused view.
@@ -690,6 +768,7 @@ export function DocumentEditor({
 
   // "Load it": theirs replaces what you have not saved.
   const load = () => {
+    letGo.current()
     setBase(latest.current.value)
     setFailed(null)
     setRestored(false)
