@@ -4,7 +4,7 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.142.1",
+    "packageVersion": "0.142.2",
     "exports": 273,
     "typeExports": 293,
     "files": null
@@ -737,6 +737,18 @@
           "takes": "text",
           "required": false,
           "note": "The note's full words, on hover, where the line is short."
+        },
+        {
+          "name": "wide",
+          "takes": "true/false",
+          "required": false,
+          "note": "A picture drawn at its column's whole width and its own shape, never wider than the picture itself, rather than as a 180px card: one read where it sits, as in a document's text."
+        },
+        {
+          "name": "dim",
+          "takes": "text",
+          "required": false,
+          "note": "The picture's size in pixels, `<width>x<height>` as an `imeta` carries it."
         }
       ],
       "variants": [
