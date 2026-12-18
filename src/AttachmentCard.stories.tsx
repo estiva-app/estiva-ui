@@ -131,6 +131,21 @@ export const FetchedWithPermission: Story = {
   },
 }
 
+/**
+ * **Wide**: a picture read where it sits, in running text. It fills its
+ * column at its own shape, never wider than its own pixels, and draws the
+ * original rather than the thumbnail. A press still opens it full screen.
+ */
+export const Wide: Story = {
+  parameters: { controls: { disable: true } },
+  args: { name: 'checkout-flow.png', size: 840_000, contentType: 'image/png', src: WIDE, wide: true, onOpen: undefined, href: undefined },
+  render: (args) => (
+    <div className="w-full max-w-xl">
+      <AttachmentCard {...args} />
+    </div>
+  ),
+}
+
 /** The same request, refused — a channel this reader is not in. The card says so, and does not leave a gap. */
 export const CouldNotBeFetched: Story = {
   parameters: { controls: { disable: true } },

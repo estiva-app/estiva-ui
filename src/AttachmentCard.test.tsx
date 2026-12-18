@@ -194,6 +194,31 @@ describe('AttachmentCard', () => {
     expect(fetchImage).toHaveBeenCalledWith('relay://shot')
   })
 
+  it('a wide picture draws the original at its own shape, not the thumbnail cut to 112px', async () => {
+    const fetchImage = vi.fn((url: string) => Promise.resolve(`blob:${url}`))
+    render(
+      <AttachmentCard name="shot.png" contentType="image/png" remoteSrc="relay://thumb" remoteFullSrc="relay://original" fetchImage={fetchImage} wide dim="1600x900" />,
+    )
+
+    // Its place is held at the picture's own shape while it loads, so the text below does not move.
+    const placeholder = screen.getByRole('status', { name: 'Loading shot.png' })
+    expect(placeholder.style.maxWidth).toBe('1600px')
+
+    const picture = await screen.findByAltText('shot.png')
+    expect(picture.getAttribute('src')).toBe('blob:relay://original')
+    expect(picture.getAttribute('width')).toBe('1600')
+    expect(picture.getAttribute('height')).toBe('900')
+    expect(fetchImage).not.toHaveBeenCalledWith('relay://thumb')
+  })
+
+  it('without wide, a picture is still the thumbnail card: conversations keep their size', async () => {
+    const fetchImage = vi.fn((url: string) => Promise.resolve(`blob:${url}`))
+    render(<AttachmentCard name="shot.png" contentType="image/png" remoteSrc="relay://thumb" remoteFullSrc="relay://original" fetchImage={fetchImage} dim="1600x900" />)
+    const picture = await screen.findByAltText('shot.png')
+    expect(picture.getAttribute('src')).toBe('blob:relay://thumb')
+    expect(picture.getAttribute('width')).toBeNull()
+  })
+
   it('a document that has to be fetched keeps its row, and opens once the bytes land', async () => {
     const fetchImage = vi.fn().mockResolvedValue('blob:the-file')
     const { container } = render(<AttachmentCard name="report.pdf" size={2_412_000} remoteSrc="relay://report" fetchImage={fetchImage} />)

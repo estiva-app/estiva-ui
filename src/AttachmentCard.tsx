@@ -238,6 +238,29 @@ export interface AttachmentCardProps extends Omit<ComponentPropsWithRef<'div'>, 
   note?: string
   /** The note's full words, on hover, where the line is short. */
   noteHint?: string
+  /**
+   * A picture drawn at its column's whole width and its own shape, never wider
+   * than the picture itself, rather than as a 180px card: one read where it
+   * sits, as in a document's text. It draws the original (`remoteFullSrc`)
+   * where there is one, since a thumbnail blurs at that size. A file that is
+   * not a picture keeps its row.
+   */
+  wide?: boolean
+  /**
+   * The picture's size in pixels, `<width>x<height>` as an `imeta` carries it.
+   * A `wide` picture holds its place with it while it loads, so the text below
+   * does not move when it arrives.
+   */
+  dim?: string
+}
+
+/** `1280x720` → its two numbers; anything else → nothing, and the picture is measured when it arrives. */
+function dimensionsOf(dim: string | undefined): { width: number; height: number } | undefined {
+  const match = dim ? /^(\d+)x(\d+)$/.exec(dim) : null
+  if (!match) return undefined
+  const width = Number(match[1])
+  const height = Number(match[2])
+  return width > 0 && height > 0 ? { width, height } : undefined
 }
 
 /**
@@ -328,18 +351,23 @@ export function AttachmentCard({
   state = 'ready',
   note,
   noteHint,
+  wide = false,
+  dim,
   className,
   ...props
 }: AttachmentCardProps) {
   const image = isImage(name, contentType)
   const sizeText = size === undefined ? '' : formatBytes(size)
+  const widePicture = wide && image && !pending
+  const dimensions = widePicture ? dimensionsOf(dim) : undefined
 
   /*
     The picture, and the state that goes with fetching one. A `src` the app
     already has needs none of this; `remoteSrc` is the case where reading the
-    file is a request, with a wait and a way to fail.
+    file is a request, with a wait and a way to fail. A wide picture is drawn
+    from the original: the relay's thumbnail is too small to fill a column.
   */
-  const remote = useRemoteImage(src ? undefined : remoteSrc, fetchImage)
+  const remote = useRemoteImage(src ? undefined : widePicture ? (remoteFullSrc ?? remoteSrc) : remoteSrc, fetchImage)
   const picture = image ? (src ?? remote.src) : undefined
   const fetching = !src && !!remoteSrc && !!fetchImage
   /*
@@ -357,7 +385,8 @@ export function AttachmentCard({
   // thumbnail stands in until it arrives: a moment of a smaller picture beats a
   // moment of an empty screen.
   const [opened, setOpened] = useState(false)
-  const full = useRemoteImage(opened ? remoteFullSrc : undefined, fetchImage)
+  // A wide picture already draws the original: opening it fetches nothing more.
+  const full = useRemoteImage(opened && !widePicture ? remoteFullSrc : undefined, fetchImage)
   const openable = image && !!picture && !pending
   const openPicture = onOpen ?? (openable ? () => setOpened(true) : undefined)
   const viewer =
@@ -457,8 +486,21 @@ export function AttachmentCard({
       // The ready picture's shell — its 112px area and the name row under it — so nothing below moves as it
       // arrives (Peek OPT-10: a loading box 34px shorter than the card it became pushed the conversation).
       // @estiva-escape(no-restyled-part): the loading pulse is AttachmentCard's own state; Card has no loading state (UIG-9, Katerina 17 September)
-      <Card role="status" fill="inset" aria-busy="true" aria-label={`Loading ${name}`} clip className={cn('flex flex-col w-[180px] animate-pulse', className)} {...props}>
-        <div className="w-full h-28" />
+      <Card
+        role="status"
+        fill="inset"
+        aria-busy="true"
+        aria-label={`Loading ${name}`}
+        clip
+        className={cn('flex flex-col animate-pulse', widePicture ? 'w-full' : 'w-[180px]', className)}
+        // A wide picture's place is its own size, where the file says it: never wider than the picture, at its shape.
+        style={dimensions ? { maxWidth: dimensions.width } : undefined}
+        {...props}
+      >
+        <div
+          className={cn('w-full', !dimensions && 'h-28')}
+          style={dimensions ? { aspectRatio: `${dimensions.width} / ${dimensions.height}` } : undefined}
+        />
         <div className="flex items-center gap-1 pl-2 pr-1 py-1 min-w-0">
           <Truncating text={name} className="flex-1 text-caption text-text-primary truncate" wrapperClassName="flex-1" />
           {downloadControl}
@@ -483,10 +525,15 @@ export function AttachmentCard({
   }
 
   if (image && picture) {
-    const thumbnail = <img src={picture} alt={alt ?? name} className="w-full h-28 object-cover" />
+    const thumbnail = widePicture ? (
+      // Its own shape, never cut and never stretched past its own pixels; `width`/`height` give it its shape before it decodes.
+      <img src={picture} alt={alt ?? name} width={dimensions?.width} height={dimensions?.height} className="block max-w-full h-auto" />
+    ) : (
+      <img src={picture} alt={alt ?? name} className="w-full h-28 object-cover" />
+    )
     return (
       <>
-        <Card fill="inset" hover="hairline" clip className={cn('group relative flex flex-col w-[180px]', className)} {...props}>
+        <Card fill="inset" hover="hairline" clip className={cn('group relative flex flex-col', widePicture ? 'w-fit max-w-full' : 'w-[180px]', className)} {...props}>
           {openPicture ? (
             <BaseButton
               type="button"
@@ -502,7 +549,8 @@ export function AttachmentCard({
           ) : (
             <div className="block w-full">{thumbnail}</div>
           )}
-          <div className="flex items-center gap-1 pl-2 pr-1 py-1 min-w-0">
+          {/* A wide card is as wide as its picture: a long name is cut to it rather than widening the card (`w-0 min-w-full`). */}
+          <div className={cn('flex items-center gap-1 pl-2 pr-1 py-1 min-w-0', widePicture && 'w-0 min-w-full')}>
             <Truncating text={name} className="flex-1 text-caption text-text-primary truncate" wrapperClassName="flex-1" />
             {downloadControl}
           </div>
