@@ -238,6 +238,68 @@ export interface AttachmentCardProps extends Omit<ComponentPropsWithRef<'div'>, 
   note?: string
   /** The note's full words, on hover, where the line is short. */
   noteHint?: string
+  /**
+   * A picture drawn at its column's whole width and its own shape, never wider
+   * than the picture itself, rather than as a 180px card: one read where it
+   * sits, as in a document's text. A thumbnail blurs at that size, so the
+   * original (`remoteFullSrc`) takes its place once the picture is near the
+   * screen. A file that is not a picture keeps its row.
+   */
+  wide?: boolean
+  /**
+   * The picture's size in pixels, `<width>x<height>` as an `imeta` carries it.
+   * A `wide` picture holds its place with it while it loads, so the text below
+   * does not move when it arrives.
+   */
+  dim?: string
+}
+
+/** The longest shape believed: a stored size is whatever its writer saved, and `1x99999999` would hold a place no page could scroll past. */
+const LONGEST_SHAPE = 20
+
+/** `1280x720` → its two numbers; anything else → nothing, and the picture is measured when it arrives. */
+function dimensionsOf(dim: string | undefined): { width: number; height: number } | undefined {
+  const match = dim ? /^(\d+)x(\d+)$/.exec(dim) : null
+  if (!match) return undefined
+  const width = Number(match[1])
+  const height = Number(match[2])
+  if (!(width > 0 && height > 0) || Math.max(width / height, height / width) > LONGEST_SHAPE) return undefined
+  return { width, height }
+}
+
+/**
+ * Whether a drawn picture is the one its stored size describes: the original to
+ * the pixel, a thumbnail smaller and of the same shape but for rounding. A
+ * false `1x1` would otherwise draw a file nobody can see.
+ */
+function bearsOut(img: HTMLImageElement, size: { width: number; height: number }, isOriginal: boolean): boolean {
+  if (isOriginal) return img.naturalWidth === size.width && img.naturalHeight === size.height
+  const shape = img.naturalWidth / img.naturalHeight / (size.width / size.height)
+  return img.naturalWidth <= size.width && shape > 0.9 && shape < 1.1
+}
+
+/**
+ * Whether an element has come near the screen, and then for good: what is worth
+ * fetching for it. Where there is no IntersectionObserver (a test's page),
+ * everything drawn counts as near.
+ */
+function useNearScreen(element: Element | null, watch: boolean): boolean {
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    if (!watch || near || !element) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setNear(true)
+      return
+    }
+    // A pane that scrolls inside the page is reached by `scrollMargin`; `rootMargin` is the window's own edge.
+    const ahead = { rootMargin: '600px', scrollMargin: '600px' }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setNear(true)
+    }, ahead)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [element, watch, near])
+  return near
 }
 
 /**
@@ -328,11 +390,17 @@ export function AttachmentCard({
   state = 'ready',
   note,
   noteHint,
+  wide = false,
+  dim,
   className,
   ...props
 }: AttachmentCardProps) {
   const image = isImage(name, contentType)
   const sizeText = size === undefined ? '' : formatBytes(size)
+  const widePicture = wide && image && !pending
+  // A stored size the picture itself did not bear out: from then on its own pixels decide.
+  const [disproved, setDisproved] = useState<string>()
+  const dimensions = widePicture && dim !== disproved ? dimensionsOf(dim) : undefined
 
   /*
     The picture, and the state that goes with fetching one. A `src` the app
@@ -340,7 +408,21 @@ export function AttachmentCard({
     file is a request, with a wait and a way to fail.
   */
   const remote = useRemoteImage(src ? undefined : remoteSrc, fetchImage)
-  const picture = image ? (src ?? remote.src) : undefined
+  const [opened, setOpened] = useState(false)
+  /*
+    The original: fetched when somebody opens the picture, and for a wide one
+    when it comes near the screen, so a page of pictures opens as light as its
+    thumbnails. One that cannot be read, or that the browser cannot draw,
+    leaves the thumbnail where it is.
+  */
+  const [place, setPlace] = useState<Element | null>(null)
+  const original = remoteFullSrc !== remoteSrc ? remoteFullSrc : undefined
+  const near = useNearScreen(place, widePicture && !!original && !!fetchImage)
+  const full = useRemoteImage(opened || (widePicture && near) ? original : undefined, fetchImage)
+  const [undrawable, setUndrawable] = useState<string>()
+  const fullSrc = full.src === undrawable ? undefined : full.src
+  const originalToCome = widePicture && !!original && !full.failed && !(full.src && !fullSrc)
+  const picture = image ? ((widePicture ? fullSrc : undefined) ?? src ?? remote.src) : undefined
   const fetching = !src && !!remoteSrc && !!fetchImage
   /*
     The wait and the refusal are drawn for a **picture**. A document that has to
@@ -349,19 +431,16 @@ export function AttachmentCard({
     reader is looking at, where an image without its bytes is a blank card.
   */
   const drawnState: AttachmentCardState =
-    state !== 'ready' ? state : image && fetching ? (remote.failed ? 'unreadable' : picture ? 'ready' : 'loading') : state
+    state !== 'ready' ? state : image && fetching ? (picture ? 'ready' : remote.failed && !originalToCome ? 'unreadable' : 'loading') : state
   // Where a document opens: what the app passed, or the bytes it fetched.
   const address = href ?? (!image && fetching ? remote.src : undefined)
 
-  // Full screen. The original is fetched only once somebody opens it, and the
-  // thumbnail stands in until it arrives: a moment of a smaller picture beats a
-  // moment of an empty screen.
-  const [opened, setOpened] = useState(false)
-  const full = useRemoteImage(opened ? remoteFullSrc : undefined, fetchImage)
+  // Full screen. The thumbnail stands in until the original arrives: a moment
+  // of a smaller picture beats a moment of an empty screen.
   const openable = image && !!picture && !pending
   const openPicture = onOpen ?? (openable ? () => setOpened(true) : undefined)
   const viewer =
-    opened && picture ? <Lightbox src={full.src ?? picture} alt={alt ?? name} onClose={() => setOpened(false)} /> : null
+    opened && picture ? <Lightbox src={fullSrc ?? picture} alt={alt ?? name} onClose={() => setOpened(false)} /> : null
 
   /*
     Saving. `download` is the card doing it, which is what both apps were doing
@@ -457,8 +536,22 @@ export function AttachmentCard({
       // The ready picture's shell — its 112px area and the name row under it — so nothing below moves as it
       // arrives (Peek OPT-10: a loading box 34px shorter than the card it became pushed the conversation).
       // @estiva-escape(no-restyled-part): the loading pulse is AttachmentCard's own state; Card has no loading state (UIG-9, Katerina 17 September)
-      <Card role="status" fill="inset" aria-busy="true" aria-label={`Loading ${name}`} clip className={cn('flex flex-col w-[180px] animate-pulse', className)} {...props}>
-        <div className="w-full h-28" />
+      <Card
+        role="status"
+        fill="inset"
+        aria-busy="true"
+        aria-label={`Loading ${name}`}
+        clip
+        className={cn('flex flex-col animate-pulse', widePicture ? 'w-full' : 'w-[180px]', className)}
+        // A wide picture's place is its own size, where the file says it: never wider than the picture, at its shape.
+        style={dimensions ? { maxWidth: dimensions.width } : undefined}
+        {...props}
+      >
+        <div
+          ref={setPlace}
+          className={cn('w-full', !dimensions && 'h-28')}
+          style={dimensions ? { aspectRatio: `${dimensions.width} / ${dimensions.height}` } : undefined}
+        />
         <div className="flex items-center gap-1 pl-2 pr-1 py-1 min-w-0">
           <Truncating text={name} className="flex-1 text-caption text-text-primary truncate" wrapperClassName="flex-1" />
           {downloadControl}
@@ -483,10 +576,26 @@ export function AttachmentCard({
   }
 
   if (image && picture) {
-    const thumbnail = <img src={picture} alt={alt ?? name} className="w-full h-28 object-cover" />
+    const thumbnail = widePicture ? (
+      // Its own shape, never cut and never stretched past its own pixels; `width`/`height` give it its shape before it decodes.
+      <img
+        ref={setPlace}
+        src={picture}
+        alt={alt ?? name}
+        width={dimensions?.width}
+        height={dimensions?.height}
+        onLoad={(event) => {
+          if (dimensions && !bearsOut(event.currentTarget, dimensions, !original || picture === fullSrc)) setDisproved(dim)
+        }}
+        onError={() => setUndrawable(fullSrc)}
+        className="block max-w-full h-auto"
+      />
+    ) : (
+      <img src={picture} alt={alt ?? name} className="w-full h-28 object-cover" />
+    )
     return (
       <>
-        <Card fill="inset" hover="hairline" clip className={cn('group relative flex flex-col w-[180px]', className)} {...props}>
+        <Card fill="inset" hover="hairline" clip className={cn('group relative flex flex-col', widePicture ? 'w-fit max-w-full' : 'w-[180px]', className)} {...props}>
           {openPicture ? (
             <BaseButton
               type="button"
@@ -502,7 +611,8 @@ export function AttachmentCard({
           ) : (
             <div className="block w-full">{thumbnail}</div>
           )}
-          <div className="flex items-center gap-1 pl-2 pr-1 py-1 min-w-0">
+          {/* A wide card is as wide as its picture: a long name is cut to it rather than widening the card (`w-0 min-w-full`). */}
+          <div className={cn('flex items-center gap-1 pl-2 pr-1 py-1 min-w-0', widePicture && 'w-0 min-w-full')}>
             <Truncating text={name} className="flex-1 text-caption text-text-primary truncate" wrapperClassName="flex-1" />
             {downloadControl}
           </div>

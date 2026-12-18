@@ -8,7 +8,7 @@
  * and a file that could not be read is dashed.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AttachmentCard } from './AttachmentCard'
 
@@ -192,6 +192,95 @@ describe('AttachmentCard', () => {
     const picture = await screen.findByAltText('shot.png')
     expect(picture.getAttribute('src')).toBe('blob:the-picture')
     expect(fetchImage).toHaveBeenCalledWith('relay://shot')
+  })
+
+  describe('a wide picture, read where it sits', () => {
+    afterEach(() => vi.unstubAllGlobals())
+
+    const wide = (fetchImage: (url: string) => Promise<string>, dim = '1600x900') => (
+      <AttachmentCard name="shot.png" contentType="image/png" remoteSrc="relay://thumb" remoteFullSrc="relay://original" fetchImage={fetchImage} wide dim={dim} />
+    )
+    const drawn = () => screen.getByAltText('shot.png').getAttribute('src')
+
+    it('draws the original at its own shape, not the thumbnail cut to 112px', async () => {
+      render(wide((url) => Promise.resolve(`blob:${url}`)))
+      await vi.waitFor(() => expect(drawn()).toBe('blob:relay://original'))
+      const picture = screen.getByAltText('shot.png')
+      expect([picture.getAttribute('width'), picture.getAttribute('height')]).toEqual(['1600', '900'])
+    })
+
+    it('off screen it is the thumbnail, and the original is fetched only as it comes near', async () => {
+      let comeNear: () => void = () => {}
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          constructor(report: (entries: { isIntersecting: boolean }[]) => void) {
+            comeNear = () => report([{ isIntersecting: true }])
+          }
+          observe() {}
+          disconnect() {}
+        },
+      )
+      const fetchImage = vi.fn((url: string) => Promise.resolve(`blob:${url}`))
+      render(wide(fetchImage))
+      await screen.findByAltText('shot.png')
+      expect(drawn()).toBe('blob:relay://thumb')
+      expect(fetchImage).not.toHaveBeenCalledWith('relay://original')
+
+      act(() => comeNear())
+      await vi.waitFor(() => expect(drawn()).toBe('blob:relay://original'))
+    })
+
+    it('an original that cannot be read leaves the thumbnail, not "Could not be loaded"', async () => {
+      const fetchImage = vi.fn((url: string) => (url === 'relay://original' ? Promise.reject(new Error('timeout')) : Promise.resolve('blob:thumb')))
+      render(wide(fetchImage))
+      await vi.waitFor(() => expect(fetchImage).toHaveBeenCalledWith('relay://original'))
+      await act(async () => {})
+      expect(drawn()).toBe('blob:thumb')
+      expect(screen.queryByText('Could not be loaded')).toBeNull()
+    })
+
+    it('an original the browser cannot draw gives way to the thumbnail', async () => {
+      render(wide((url) => Promise.resolve(`blob:${url}`)))
+      await vi.waitFor(() => expect(drawn()).toBe('blob:relay://original'))
+      fireEvent.error(screen.getByAltText('shot.png'))
+      expect(drawn()).toBe('blob:relay://thumb')
+    })
+
+    it('a picture neither of whose files can be read says so', async () => {
+      render(wide(() => Promise.reject(new Error('relay_membership_required'))))
+      expect(await screen.findByText('Could not be loaded')).toBeTruthy()
+    })
+
+    it('a stored size the picture does not bear out gives way to its own: 1x1 cannot hide a file', async () => {
+      render(wide(() => Promise.resolve('blob:same'), '1x1'))
+      const picture = await screen.findByAltText('shot.png')
+      Object.defineProperties(picture, { naturalWidth: { value: 320 }, naturalHeight: { value: 180 } })
+      fireEvent.load(picture)
+      expect(picture.getAttribute('width')).toBeNull()
+    })
+
+    it('a thumbnail of the stored shape keeps the place of the original', async () => {
+      const fetchImage = (url: string) => (url === 'relay://original' ? new Promise<string>(() => {}) : Promise.resolve('blob:thumb'))
+      render(wide(fetchImage, '1600x905'))
+      const picture = await screen.findByAltText('shot.png')
+      Object.defineProperties(picture, { naturalWidth: { value: 320 }, naturalHeight: { value: 181 } })
+      fireEvent.load(picture)
+      expect(picture.getAttribute('width')).toBe('1600')
+    })
+
+    it('a stored size no picture has is not believed', async () => {
+      render(wide((url) => Promise.resolve(`blob:${url}`), '1x99999999'))
+      expect((await screen.findByAltText('shot.png')).getAttribute('height')).toBeNull()
+    })
+  })
+
+  it('without wide, a picture is still the thumbnail card: conversations keep their size', async () => {
+    const fetchImage = vi.fn((url: string) => Promise.resolve(`blob:${url}`))
+    render(<AttachmentCard name="shot.png" contentType="image/png" remoteSrc="relay://thumb" remoteFullSrc="relay://original" fetchImage={fetchImage} dim="1600x900" />)
+    const picture = await screen.findByAltText('shot.png')
+    expect(picture.getAttribute('src')).toBe('blob:relay://thumb')
+    expect(picture.getAttribute('width')).toBeNull()
   })
 
   it('a document that has to be fetched keeps its row, and opens once the bytes land', async () => {

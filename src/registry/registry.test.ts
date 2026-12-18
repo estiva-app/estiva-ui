@@ -326,35 +326,34 @@ describe('the ids point at something', () => {
 describe('a second parser agrees', async () => {
   const docgen = await import('react-docgen').catch(() => null)
 
-  it.skipIf(!docgen)('finds the same props on all 88 components', async () => {
+  // One test per file: parsing them all in one took 4 of a test's 5 seconds, and more with every component added.
+  it.skipIf(!docgen).each([...new Set(registry.entries.map((one) => one.sourceFile))])('finds the same props on every component in %s', (file) => {
     if (!docgen) return
-    const resolver = new docgen.builtinResolvers.FindExportedDefinitionsResolver({ limit: 0 })
-    const byName = new Map(registry.entries.map((one) => [one.name, one]))
+    const inFile = new Map(registry.entries.filter((one) => one.sourceFile === file).map((one) => [one.name, one]))
+    const components = [...inFile.values()].filter((one) => one.kind === 'component' && !EDITOR_EXTENSIONS.includes(one.name)).map((one) => one.name)
     const differences: string[] = []
-    let seen = 0
+    const seen: string[] = []
 
-    for (const file of new Set(registry.entries.map((one) => one.sourceFile))) {
-      let docs
-      try {
-        docs = docgen.parse(readFileSync(join(root, file), 'utf8'), { filename: file, resolver })
-      } catch {
-        // `cn.ts` holds no component; react-docgen says so and there is nothing to compare.
-        continue
-      }
-      for (const doc of docs) {
-        const entry = doc.displayName ? byName.get(doc.displayName) : undefined
-        if (!entry) continue
-        seen += 1
-        const theirs = new Set(Object.keys(doc.props ?? {}))
-        const mine = new Set(entry.props.map((prop) => prop.name))
-        for (const prop of theirs) if (!mine.has(prop) && !INHERITED_WITH_A_DEFAULT.has(`${entry.name}.${prop}`)) differences.push(`${entry.name}.${prop} is docgen's and not ours`)
-        for (const prop of mine) if (!theirs.has(prop) && !DOCGEN_STOPS_AT_OMIT.has(`${entry.name}.${prop}`)) differences.push(`${entry.name}.${prop} is ours and not docgen's`)
-      }
+    const resolver = new docgen.builtinResolvers.FindExportedDefinitionsResolver({ limit: 0 })
+    let docs: ReturnType<typeof docgen.parse> = []
+    try {
+      docs = docgen.parse(readFileSync(join(root, file), 'utf8'), { filename: file, resolver })
+    } catch {
+      // `cn.ts` holds no component; react-docgen says so, and `components` below must then be empty too.
+    }
+    for (const doc of docs) {
+      const entry = doc.displayName ? inFile.get(doc.displayName) : undefined
+      if (!entry) continue
+      seen.push(entry.name)
+      const theirs = new Set(Object.keys(doc.props ?? {}))
+      const mine = new Set(entry.props.map((prop) => prop.name))
+      for (const prop of theirs) if (!mine.has(prop) && !INHERITED_WITH_A_DEFAULT.has(`${entry.name}.${prop}`)) differences.push(`${entry.name}.${prop} is docgen's and not ours`)
+      for (const prop of mine) if (!theirs.has(prop) && !DOCGEN_STOPS_AT_OMIT.has(`${entry.name}.${prop}`)) differences.push(`${entry.name}.${prop} is ours and not docgen's`)
     }
 
     expect(differences).toEqual([])
     // Named like components and are editor extensions: nothing for docgen to read.
-    expect(seen).toBe(registry.entries.filter((one) => one.kind === 'component' && !EDITOR_EXTENSIONS.includes(one.name)).length)
+    expect(seen.sort()).toEqual(components.sort())
   })
 })
 
