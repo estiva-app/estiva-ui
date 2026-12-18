@@ -17,7 +17,7 @@ import { documentForEditing, encodeNpub, publishableFromEditor, toEditorDocument
 import { newlyNamedPeople } from '@estiva-app/conversation'
 import type { ReferenceViewProps } from './BlockNodes'
 import type { MentionPerson, ReferenceSection } from './ComposerTriggers'
-import { DocumentEditor, type DocumentCodec, type DocumentEditorProps, type HeldTyping } from './DocumentEditor'
+import { DocumentEditor, type DocumentCodec, type DocumentEditorProps, type HeldTyping, type KeptTyping } from './DocumentEditor'
 
 const codec: DocumentCodec = {
   read: (value, format) => toEditorDocument(documentForEditing(value, format as ContentFormat), { links: true }) as JSONContent,
@@ -467,6 +467,170 @@ describe('the sign-in ending', () => {
     await type(' typed before the end')
     act(() => end())
     await leave()
+    expect(onCommit).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * LFB-31: a text is saved as it loses focus, so a tab closed with the caret in it, or before that save was answered,
+ * lost the words with no word about it.
+ */
+describe('the page closing', () => {
+  /** An app's store that outlives the page, with nothing held from a sign-in ending. */
+  function store() {
+    const left = new Map<string, KeptTyping>()
+    let ending = false
+    const hold: HeldTyping = {
+      text: () => undefined,
+      release: () => {},
+      register: () => () => {},
+      ended: () => ending,
+      kept: { read: (key) => left.get(key), keep: (key, text) => void left.set(key, text), release: (key) => void left.delete(key) },
+    }
+    return { hold, left, end: () => void (ending = true) }
+  }
+  /** The page goes as a browser takes it: `pagehide`, and nothing unmounts or is answered after it. */
+  const close = () => act(() => void window.dispatchEvent(new Event('pagehide')))
+  const firstLine = doc(para('p1', 'First line'))
+  const words = (call: unknown[]) => JSON.stringify(call[0])
+
+  it('with the caret still in the text: the words are there when it opens again, and are saved', async () => {
+    const { hold, left } = store()
+    const never = vi.fn(async () => true)
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={never} />)
+    await type(' and more')
+    close()
+    expect(never).not.toHaveBeenCalled()
+    document.body.innerHTML = ''
+
+    const onCommit = vi.fn(async (..._args: unknown[]) => true)
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={onCommit} />)
+    await settle()
+    expect(editorOf().getText()).toBe('First line and more')
+    expect(onCommit).toHaveBeenCalledTimes(1)
+    expect(words(onCommit.mock.calls[0])).toContain('First line and more')
+    expect(onCommit.mock.calls[0][2]).toBe(firstLine)
+    expect(left.size).toBe(0)
+  })
+
+  it('that save had gone through and the words were deleted since: the text is as it is now, and nothing stays kept', async () => {
+    const { hold, left } = store()
+    const mine = doc(para('p1', 'First line'), para('p2', 'Deleted since'))
+    left.set('doc-1', { doc: JSON.stringify(codec.read(mine, 'blocks')), from: firstLine })
+    const onCommit = vi.fn(async () => ({ value: firstLine, theirs: firstLine, mine, blocks: [] }))
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" merges onCommit={onCommit} />)
+    await settle()
+    expect(onCommit).toHaveBeenCalledTimes(1)
+    expect(editorOf().getText()).toBe('First line')
+    expect(left.size).toBe(0)
+  })
+
+  it('before the save was answered: it is saved when the page opens again', async () => {
+    const { hold, left } = store()
+    const unanswered = vi.fn(() => new Promise<boolean>(() => {}))
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={unanswered} />)
+    await type(' and more')
+    await leave()
+    expect(unanswered).toHaveBeenCalledTimes(1)
+    document.body.innerHTML = ''
+
+    const onCommit = vi.fn(async (..._args: unknown[]) => true)
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={onCommit} />)
+    await settle()
+    expect(words(onCommit.mock.calls[0])).toContain('First line and more')
+    expect(left.size).toBe(0)
+  })
+
+  it('the save went through though its answer was never heard: nothing is sent again, and nothing stays kept', async () => {
+    const { hold, left } = store()
+    let sent = ''
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={(value) => new Promise<boolean>(() => void (sent = value))} />)
+    await type(' and more')
+    await leave()
+    document.body.innerHTML = ''
+
+    const onCommit = vi.fn(async () => true)
+    render(<Doc value={sent} hold={hold} holdKey="doc-1" onCommit={onCommit} />)
+    await settle()
+    expect(onCommit).not.toHaveBeenCalled()
+    expect(left.size).toBe(0)
+  })
+
+  it('someone saved since: yours is saved as edited from the text you had, so theirs is merged with, never replaced', async () => {
+    const { hold } = store()
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" merges onCommit={async () => true} />)
+    await type(' and more')
+    close()
+    document.body.innerHTML = ''
+
+    const theirs = doc(para('p1', 'First line'), para('p2', 'Theirs'))
+    const onCommit = vi.fn(async (..._args: unknown[]) => true)
+    render(<Doc value={theirs} hold={hold} holdKey="doc-1" merges onCommit={onCommit} />)
+    await settle()
+    expect(onCommit).toHaveBeenCalledTimes(1)
+    expect(onCommit.mock.calls[0][2]).toBe(firstLine)
+  })
+
+  it('someone saved since, in an app that does not merge: it waits for you to choose', async () => {
+    const { hold } = store()
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={async () => true} />)
+    await type(' and more')
+    close()
+    document.body.innerHTML = ''
+
+    const onCommit = vi.fn(async () => true)
+    render(<Doc value={doc(para('p1', 'Theirs'))} hold={hold} holdKey="doc-1" onCommit={onCommit} />)
+    await settle()
+    expect(onCommit).not.toHaveBeenCalled()
+    expect(editorOf().getText()).toBe('First line and more')
+    expect(screen.getByRole('button', { name: 'Load it' })).toBeTruthy()
+  })
+
+  it('refused when it opens again: the words stay kept', async () => {
+    const { hold, left } = store()
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={async () => true} />)
+    await type(' and more')
+    close()
+    document.body.innerHTML = ''
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={async () => false} />)
+    await settle()
+    expect(editorOf().getText()).toBe('First line and more')
+    expect(left.size).toBe(1)
+  })
+
+  it('keeps nothing when all of it is saved, and nothing once the sign-in has ended', async () => {
+    const { hold, left, end } = store()
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={async () => true} />)
+    await type(' and more')
+    await leave()
+    close()
+    expect(left.size).toBe(0)
+    await type(' again')
+    end()
+    close()
+    expect(left.size).toBe(0)
+  })
+
+  it('a page back from the browser’s cache that is then saved keeps nothing', async () => {
+    const { hold, left } = store()
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={async () => true} />)
+    await type(' and more')
+    close()
+    expect(left.size).toBe(1)
+    await leave()
+    expect(left.size).toBe(0)
+  })
+
+  it('read only when it opens again: nothing is put back or sent', async () => {
+    const { hold } = store()
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={async () => true} />)
+    await type(' and more')
+    close()
+    document.body.innerHTML = ''
+    const onCommit = vi.fn(async () => true)
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" readOnly onCommit={onCommit} />)
+    await settle()
+    expect(editorOf().getText()).toBe('First line')
     expect(onCommit).not.toHaveBeenCalled()
   })
 })

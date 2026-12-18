@@ -130,5 +130,6 @@ export {
   type DocumentReferences,
   type DocumentMentions,
   type HeldTyping,
+  type KeptTyping,
 } from './DocumentEditor'
 export { DocumentField, type DocumentFieldProps } from './DocumentField'

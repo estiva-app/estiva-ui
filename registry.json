@@ -4,9 +4,9 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.142.2",
+    "packageVersion": "0.142.3",
     "exports": 273,
-    "typeExports": 293,
+    "typeExports": 294,
     "files": null
   },
   "storybook": {
