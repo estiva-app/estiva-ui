@@ -61,12 +61,12 @@ export interface HeldTyping {
   /** Whether the sign-in has ended: nothing is saved then, and the text is held instead. */
   ended: () => boolean
   /**
-   * Where a text not yet answered as saved is kept when the page closes, reloads or goes to another address, until the
-   * editor opens on it again and saves it. Without it, a page that closes before the save went out loses the words.
+   * Where a text not yet answered as saved is kept as you type, for a page that closes, reloads, crashes or goes to
+   * another address before the save went out: the editor opens on it again and saves it. Without it those words are lost.
    */
   kept?: {
     read: (key: string) => KeptTyping | undefined
-    /** Called as the page goes, so it must be done when it returns. */
+    /** Called a moment after you type, as a save starts and as the page goes, so it must be done when it returns. */
     keep: (key: string, text: KeptTyping) => void
     release: (key: string) => void
   }
@@ -198,6 +198,12 @@ const KEPT = 'Your text is still here.'
 
 /** The line under the text when a save gave no reason of its own. */
 const NOT_SAVED = `Could not save. ${KEPT}`
+
+/**
+ * How long words typed wait to be kept. Not only as the page goes: a browser leaving for another site runs the old
+ * page's last code after the new page is up, for half a second at most, and a slow machine never gets to it.
+ */
+const KEEP_MS = 400
 
 /** The app's reason, ended the same way in every app; a reason that already says it is kept as it is. */
 const refusedLine = (reason: string) => (reason.endsWith(KEPT) ? reason : `${reason} ${KEPT}`)
@@ -579,6 +585,8 @@ export function DocumentEditor({
           const store = latest.current.hold
           if (store && holdKey && !store.ended()) store.release(holdKey)
           letGo.current()
+          // What was typed while it was out is not in it, and is kept again.
+          if (!left.current) keepSoon.current()
         }
         if (left.current) {
           // Refused because the sign-in ended: the text is held for after the tap, not lost.
@@ -633,18 +641,28 @@ export function DocumentEditor({
   // The page going: the save starts at once, and the words are kept in case it does not land. `pagehide` alone is too late
   // to start one. After the other listeners: the save is not itself a reason to ask "Leave site?".
   const keepsText = !!hold?.kept && !!holdKey && !readOnly
+  const toKeep = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const keepSoon = useRef(() => {
+    toKeep.current ??= setTimeout(() => {
+      toKeep.current = undefined
+      keepNow.current()
+    }, KEEP_MS)
+  })
+  const keepNow = useRef(() => {
+    // While blocks ask, what is kept is the text as you sent it, which asks again.
+    if (typed.current && !askingNow.current && !latest.current.hold?.ended()) keep.current(typed.current)
+  })
   useEffect(() => {
     if (!keepsText) return
     const leaving = () => void setTimeout(() => void latestSave.current(typed.current))
-    // While blocks ask, what is kept is the text as you sent it, which asks again.
-    const gone = () => {
-      if (typed.current && !askingNow.current && !latest.current.hold?.ended()) keep.current(typed.current)
-    }
+    const gone = () => keepNow.current()
     window.addEventListener('beforeunload', leaving)
     window.addEventListener('pagehide', gone)
     return () => {
       window.removeEventListener('beforeunload', leaving)
       window.removeEventListener('pagehide', gone)
+      clearTimeout(toKeep.current)
+      toKeep.current = undefined
     }
   }, [keepsText])
   // The text the editor was last set to, so a `base` it already shows is not set again under the caret.
@@ -727,6 +745,7 @@ export function DocumentEditor({
       },
       onUpdate: ({ editor: e, transaction }) => {
         typed.current = e.getJSON()
+        keepSoon.current()
         // A click on a box does not focus the field, so no blur will save it.
         if (isChecklistTick(transaction)) void latestSave.current(typed.current)
       },

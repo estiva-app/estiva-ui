@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.142.4 — 2026-12-18
+
+**Words are kept as you type, not only as the page goes** (Leaf, LFB-31). A browser leaving for another site runs the old
+page's last code after the new page is up, for half a second at most: on a slowed machine Leaf lost 1 of 8 lines with
+0.142.3. `HeldTyping.kept.keep` is now also called 400 ms after you type, so an app with several tabs must tell a closed
+tab's text from one still being typed. Leaf is the only app that gives a `kept`.
+
 ## 0.142.3 — 2026-12-18
 
 **Words typed in a document are not lost when its tab closes** (Leaf, LFB-31; Miky, 18 Dec: "Save on return").
