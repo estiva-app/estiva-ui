@@ -10,6 +10,9 @@ edited from the text it was typed over, so `merges` merges it with a later save 
 "saved a newer version" line asks, as it does while you type. A save also starts as the page begins to leave. New type:
 `KeptTyping`.
 
+A save may also answer `DocumentAsks` with no `blocks`: that save had gone through before, and the text is `value` now.
+The editor takes it, with nothing to choose and nothing left unsaved.
+
 Patch: one optional field added; an app that gives no `kept` behaves as before.
 
 ## 0.142.2 — 2026-12-18

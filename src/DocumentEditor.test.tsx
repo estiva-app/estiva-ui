@@ -513,6 +513,18 @@ describe('the page closing', () => {
     expect(left.size).toBe(0)
   })
 
+  it('that save had gone through and the words were deleted since: the text is as it is now, and nothing stays kept', async () => {
+    const { hold, left } = store()
+    const mine = doc(para('p1', 'First line'), para('p2', 'Deleted since'))
+    left.set('doc-1', { doc: JSON.stringify(codec.read(mine, 'blocks')), from: firstLine })
+    const onCommit = vi.fn(async () => ({ value: firstLine, theirs: firstLine, mine, blocks: [] }))
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" merges onCommit={onCommit} />)
+    await settle()
+    expect(onCommit).toHaveBeenCalledTimes(1)
+    expect(editorOf().getText()).toBe('First line')
+    expect(left.size).toBe(0)
+  })
+
   it('before the save was answered: it is saved when the page opens again', async () => {
     const { hold, left } = store()
     const unanswered = vi.fn(() => new Promise<boolean>(() => {}))

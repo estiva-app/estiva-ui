@@ -184,7 +184,7 @@ export interface DocumentAsks {
   theirs: string
   /** Your text as you saved it: "Your version" of each block is read from it. */
   mine: string
-  /** The ids of the blocks that ask: changed by both, or changed by one and deleted by the other. */
+  /** The ids of the blocks that ask: changed by both, or changed by one and deleted by the other. None when nothing asks and the text is simply `value` now, as when the save had gone through before. */
   blocks: readonly string[]
   /** The text changed since this page was opened, and the app could not merge it: said above the text. */
   sinceOpened?: boolean
@@ -417,18 +417,18 @@ export function DocumentEditor({
   })
   // What was typed here when the page last closed, before it was saved (LFB-31). What was held through a passkey trip is
   // the later of the two. Nothing is put back into a text that is read only.
+  // Read once: what another tab keeps later is not this editor's to let go of.
+  const [lastClose] = useState(() => (readOnly || !holdKey ? undefined : hold?.kept?.read(holdKey)))
   const [kept] = useState(() => {
-    if (held || readOnly || !holdKey) return null
-    const left = hold?.kept?.read(holdKey)
-    const doc = asDocument(left?.doc)
+    const doc = held ? null : asDocument(lastClose?.doc)
     try {
-      return left && doc && codec.write(doc).value !== value ? { doc, from: left.from } : null
+      return lastClose && doc && codec.write(doc).value !== value ? { doc, from: lastClose.from } : null
     } catch {
       return null
     }
   })
   // Whether the app keeps a text of this editor's: one left by the last close counts, whatever came of it.
-  const keeping = useRef(!readOnly && !!holdKey && !!hold?.kept?.read(holdKey))
+  const keeping = useRef(lastClose !== undefined)
   const letGo = useRef(() => {
     if (!keeping.current || !holdKey) return
     keeping.current = false
@@ -554,10 +554,15 @@ export function DocumentEditor({
         if (isAsks(answer)) {
           // Closed meanwhile: there is no text left to choose in, and nothing was saved. The app keeps what was sent.
           if (left.current) {
-            if (!ended()) latest.current.onLeftUnsaved?.(next.value)
+            if (!ended() && answer.blocks.length > 0) latest.current.onLeftUnsaved?.(next.value)
           } else {
             askAbout(answer, replaced, doc)
             setFailed(null)
+            // Nothing asks, and nothing of yours is left unsaved.
+            if (!askingNow.current && typed.current && latest.current.codec.write(typed.current).value === saved.current) {
+              setRestored(false)
+              letGo.current()
+            }
           }
           return
         }
