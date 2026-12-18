@@ -585,6 +585,8 @@ export function DocumentEditor({
           const store = latest.current.hold
           if (store && holdKey && !store.ended()) store.release(holdKey)
           letGo.current()
+          // What was typed while it was out is not in it, and is kept again.
+          if (!left.current) keepSoon.current()
         }
         if (left.current) {
           // Refused because the sign-in ended: the text is held for after the tap, not lost.

@@ -538,6 +538,21 @@ describe('the page closing', () => {
     expect(left.size).toBe(0)
   })
 
+  it('keeps what was typed while a save was out once that save is answered', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { hold, left } = store()
+    let answer: (ok: boolean) => void = () => {}
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={() => new Promise<boolean>((resolve) => (answer = resolve))} />)
+    await type(' saved')
+    await leave()
+    await type(' and typed since')
+    act(() => void vi.advanceTimersByTime(1000))
+    await act(async () => answer(true))
+    act(() => void vi.advanceTimersByTime(1000))
+    expect(left.get('doc-1')?.doc).toContain('First line saved and typed since')
+    expect(left.get('doc-1')?.from).toContain('First line saved')
+  })
+
   it('before the save was answered: it is saved when the page opens again', async () => {
     const { hold, left } = store()
     const unanswered = vi.fn(() => new Promise<boolean>(() => {}))
