@@ -4,8 +4,9 @@
 
 **A picture can be read where it sits** (Leaf, LFB-30: "Pictures in a Leaf document show too small"; Katerina, 14 Dec:
 "page's whole width"). `AttachmentCard` takes `wide`: a picture fills its column at its own shape, never wider than its
-own pixels, drawn from the original (`remoteFullSrc`) since the relay's thumbnail blurs at that size, and still opens
-full screen on a press. `dim` (`<width>x<height>`, as an `imeta` carries it) holds its place while it loads. A file
+own pixels, and still opens full screen on a press. The thumbnail draws first and the original (`remoteFullSrc`)
+replaces it once the picture is near the screen, so a page of pictures opens as light as before; an original that
+cannot be read or drawn leaves the thumbnail. `dim` (`<width>x<height>`, as an `imeta` carries it) holds its place while it loads. A file
 that is not a picture keeps its row. Leaf's page text uses it; a conversation's card is unchanged.
 
 Patch: two optional props added; no caller changes.

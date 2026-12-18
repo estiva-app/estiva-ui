@@ -17,9 +17,9 @@ The file decides the shape:
 - **an image with a picture** (`src`) — a 180px thumbnail, which opens full
   screen when it is pressed. `onOpen` replaces that with the app's own.
 - **`wide`** — a picture read where it sits, in running text: its column's
-  whole width at its own shape, never wider than its own pixels, drawn from the
-  original (`remoteFullSrc`). `dim` (`1600x900`) holds its place while it
-  loads. A file that is not a picture keeps its row.
+  whole width at its own shape, never wider than its own pixels. The original
+  (`remoteFullSrc`) replaces the thumbnail once the picture is near the screen.
+  `dim` (`1600x900`) holds its place while it loads. A file that is not a picture keeps its row.
 - **anything else** — a 240px row: a type tile, the name, the type and size.
   `href` opens it in a new tab; without one the row is dimmed.
 - `download` — a download control that fades in on hover or keyboard focus, and

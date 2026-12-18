@@ -133,8 +133,8 @@ export const FetchedWithPermission: Story = {
 
 /**
  * **Wide**: a picture read where it sits, in running text. It fills its
- * column at its own shape, never wider than its own pixels, and draws the
- * original rather than the thumbnail. A press still opens it full screen.
+ * column at its own shape, never wider than its own pixels. A press still opens
+ * it full screen.
  */
 export const Wide: Story = {
   parameters: { controls: { disable: true } },
