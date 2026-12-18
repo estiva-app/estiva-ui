@@ -525,6 +525,19 @@ describe('the page closing', () => {
     expect(left.size).toBe(0)
   })
 
+  it('keeps the words while you are still typing, so a crash or a browser that gives the page no time loses none', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { hold, left } = store()
+    const onCommit = vi.fn(async () => true)
+    render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={onCommit} />)
+    await type(' and more')
+    act(() => void vi.advanceTimersByTime(1000))
+    expect(left.get('doc-1')?.doc).toContain('First line and more')
+    expect(onCommit).not.toHaveBeenCalled()
+    await leave()
+    expect(left.size).toBe(0)
+  })
+
   it('before the save was answered: it is saved when the page opens again', async () => {
     const { hold, left } = store()
     const unanswered = vi.fn(() => new Promise<boolean>(() => {}))
