@@ -39,7 +39,7 @@ import { isSuggestionOpen } from './suggestionPopup'
 import { ToolbarButton } from './Toolbar'
 import { caretOnOpen } from './threadCard'
 import { sendsInLayout } from './conversationScroll'
-import { holdSend, releaseSend, takeHeldSends } from './heldSend'
+import { holdSend, readHeldSends, releaseSend, takeHeldSends } from './heldSend'
 
 /**
  * The words a document says, and where a person or a link stands in them, without marks or attributes: a draft read
@@ -713,7 +713,8 @@ function OpenCommentBox({
   const takesFiles = !!upload && (!edit || !!edit.writesFiles)
   const rows = insert.filter((c) => !(!takesFiles && c.key === commentBoxRows.file.key) && !(edit && c.key === commentBoxRows.urgent.key))
   // Back in the tab a send left to sign in from: those words go out again, so the box does not open with them too.
-  const [resumed] = useState(() => (sendKey && !edit ? takeHeldSends(sendKey) : []))
+  // Only read here: a draw React throws away must not take them with it. They are taken as they are sent, below.
+  const [resumed] = useState(() => (sendKey && !edit ? readHeldSends(sendKey) : []))
   const opensWith = () => {
     const kept = draft?.read()
     return kept && resumed.some((body) => sameWords(kept, body)) ? undefined : kept
@@ -941,14 +942,13 @@ function OpenCommentBox({
   )
 
   // Back in the tab a send left to sign in from: it goes out once, by itself (Miky, 22 Dec 2026).
-  const resend = useRef(resumed)
+  const resend = useRef(resumed.length)
   useEffect(() => {
-    const again = resend.current
-    if (again.length === 0 || !editor || editor.isDestroyed) return
-    resend.current = []
-    unanswered.current -= again.length
-    for (const body of again) go(editor, body)
-  }, [editor, go])
+    if (resend.current === 0 || !sendKey || !editor || editor.isDestroyed) return
+    unanswered.current -= resend.current
+    resend.current = 0
+    for (const body of takeHeldSends(sendKey)) go(editor, body)
+  }, [editor, go, sendKey])
 
   // An edit holding nothing, no words and no file, cannot be saved: Save is off, and nothing is said (Miky, 4 Nov). One
   // emptied of its words that keeps a file is saved, in every app.

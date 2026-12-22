@@ -359,6 +359,37 @@ describe('a send cut short by a trip to sign in (PEEKS-18)', () => {
     expect(editorOf().getText()).toBe('Waiting on the key')
   })
 
+  // Ship's page on the way back: the box was drawn once, thrown away while another part loaded, and drawn again.
+  it('the first draw of the box thrown away while another part of the page still loads: it goes out once, by itself', async () => {
+    const { draft, now } = kept()
+    const page = render(<Box draft={draft} sendKey="me:topic-1" send={() => new Promise<SendAnswer>(() => {})} />)
+    await type('Sent as the key locked')
+    await press('Enter')
+    leavingToSignIn()
+    page.unmount()
+    const loading = later<void>()
+    const again = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+    function StillLoading() {
+      use(loading.promise)
+      return null
+    }
+    await act(async () => {
+      render(
+        <Suspense fallback={<p>Loading</p>}>
+          <Box draft={draft} sendKey="me:topic-1" send={again} />
+          <StillLoading />
+        </Suspense>,
+      )
+    })
+    expect(screen.getByText('Loading')).toBeTruthy()
+    expect(again).not.toHaveBeenCalled()
+    await act(async () => loading.answer())
+    await settle()
+    expect(again.mock.calls.map((call) => textOf(call[0]))).toEqual(['Sent as the key locked'])
+    expect(editorOf().getText()).toBe('')
+    expect(now()).toBeUndefined()
+  })
+
   it('sent again and cut short by a second trip (Back on the card, not the tap): it is not sent a third time, and the words are in the box', async () => {
     const { draft } = kept()
     const page = render(<Box showsAtOnce draft={draft} sendKey="me:topic-1" send={() => new Promise<SendAnswer>(() => {})} />)
