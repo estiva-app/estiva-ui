@@ -5,7 +5,7 @@
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
     "packageVersion": "0.142.4",
-    "exports": 273,
+    "exports": 274,
     "typeExports": 294,
     "files": null
   },
@@ -2574,6 +2574,12 @@
           "takes": "CommentBoxDraft",
           "required": false,
           "note": "Keeps what is written when the box goes away."
+        },
+        {
+          "name": "sendKey",
+          "takes": "text",
+          "required": false,
+          "note": "Where this box's unanswered send is kept for its tab (the draft's key will do)."
         },
         {
           "name": "edit",
@@ -6356,6 +6362,25 @@
       "docsId": "links-references-kindicon--docs",
       "storyId": "links-references-kindicon--default",
       "docPage": "src/KindIcon.mdx",
+      "app": null,
+      "looks": []
+    },
+    {
+      "name": "leavingToSignIn",
+      "repo": "estiva-ui",
+      "kind": "helper",
+      "importPath": "@estiva-app/ui",
+      "sourceFile": "src/heldSend.ts",
+      "purpose": "Call just before the app takes this tab to sign in: what was sent and not yet answered is sent again on return.",
+      "purposeFrom": "comment",
+      "props": [],
+      "variants": [],
+      "ownsBehaviours": [],
+      "status": "stable",
+      "migrationStage": null,
+      "docsId": null,
+      "storyId": null,
+      "docPage": null,
       "app": null,
       "looks": []
     },

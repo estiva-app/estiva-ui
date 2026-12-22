@@ -150,6 +150,8 @@ export { ConversationLayout, type ConversationItem, type ConversationLayoutProps
 export { caretOnOpen } from './threadCard'
 // Where a two-column conversation was left, for the app's "New" line; and the layout's word to its box that the reader's own comment is on its way (CommentBox reads it, from the editor's bundle).
 export { useLeftAt, sendsInLayout } from './conversationScroll'
+// Called just before an app takes the tab to sign in: a box's send not yet answered goes out once on return (PEEKS-18).
+export { leavingToSignIn } from './heldSend'
 export { ConversationHeading, type ConversationHeadingProps } from './ConversationHeading'
 export { ConversationMenu, type ConversationMenuProps } from './ConversationMenu'
 export { ConversationPlace, type ConversationPlaceProps } from './ConversationPlace'

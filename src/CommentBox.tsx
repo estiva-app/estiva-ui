@@ -39,6 +39,15 @@ import { isSuggestionOpen } from './suggestionPopup'
 import { ToolbarButton } from './Toolbar'
 import { caretOnOpen } from './threadCard'
 import { sendsInLayout } from './conversationScroll'
+import { holdSend, releaseSend, takeHeldSend } from './heldSend'
+
+/** The words a document says, and the people and links it names, without its marks: a draft read back from its stored text says the same as the document it was kept from. */
+function wordsOf(doc: JSONContent): string {
+  if (typeof doc.text === 'string') return doc.text
+  const own = doc.attrs ? Object.values(doc.attrs).filter((v) => typeof v === 'string').join(' ') : ''
+  return `${own}${(doc.content ?? []).map(wordsOf).join(doc.type === 'doc' ? '\n' : '')}`.trim()
+}
+const sameWords = (a: JSONContent, b: JSONContent) => wordsOf(a).replace(/\s+/g, ' ') === wordsOf(b).replace(/\s+/g, ' ')
 
 /**
  * The one box every app writes a comment, a reply and a chat line in, from the
@@ -208,6 +217,11 @@ export interface CommentBoxProps {
   placeholder: ReactNode
   /** Keeps what is written when the box goes away. Give the box a React `key` per destination. */
   draft?: CommentBoxDraft
+  /**
+   * Where this box's unanswered send is kept for its tab (the draft's key will do). Given, a send cut short when the app
+   * took the tab to sign in ({@link leavingToSignIn}) goes out once, by itself, when the box is back in that tab.
+   */
+  sendKey?: string
   /** Editing something already sent. */
   edit?: CommentBoxEdit
   /** Offers the paperclip, `/` → File, a pasted picture and a dropped file: uploads one, and answers. */
@@ -634,6 +648,7 @@ function OpenCommentBox({
   label,
   placeholder,
   draft,
+  sendKey,
   edit,
   upload,
   accept,
@@ -692,7 +707,13 @@ function OpenCommentBox({
   // An edit can add a file, in every app (Miky, 26 Oct, PEEKM-4) whose save writes it, but makes nobody urgent (CON-24); no upload, no File.
   const takesFiles = !!upload && (!edit || !!edit.writesFiles)
   const rows = insert.filter((c) => !(!takesFiles && c.key === commentBoxRows.file.key) && !(edit && c.key === commentBoxRows.urgent.key))
-  const { editor, hold } = useBoxEditor({ extensions, referenceView: referenceView ?? null }, edit?.body ?? draft?.read(), {
+  // Back in the tab a send left to sign in from: those words go out again, so the box does not open with them too.
+  const [resumed] = useState(() => (sendKey && !edit ? takeHeldSend(sendKey) : undefined))
+  const opensWith = () => {
+    const kept = draft?.read()
+    return resumed && kept && sameWords(kept, resumed) ? undefined : kept
+  }
+  const { editor, hold } = useBoxEditor({ extensions, referenceView: referenceView ?? null }, edit?.body ?? opensWith(), {
     editable: !closed,
     editorProps: { attributes: { class: COMPOSE_EDITOR_CLASSES, role: 'textbox', 'aria-multiline': 'true', 'aria-label': label } },
   })
@@ -754,14 +775,19 @@ function OpenCommentBox({
     }
   }, [editor, editing])
 
+  // Sends not answered yet. While there is one, the box emptied by Send keeps the sent words in its draft, so a tab
+  // that goes away before the answer (to sign in, closed) finds them in the box again (PEEKS-18).
+  const unanswered = useRef(0)
+
   // Drafts: every change is kept, and an empty box is no draft.
   useEffect(() => {
     if (!editor || edit) return
     const keep = () => {
       const kept = latest.current.draft
       if (!kept) return
-      if (isEmpty(editor)) kept.clear()
-      else kept.write(editor.getJSON())
+      if (isEmpty(editor)) {
+        if (unanswered.current === 0) kept.clear()
+      } else kept.write(editor.getJSON())
     }
     editor.on('update', keep)
     return () => {
@@ -835,22 +861,43 @@ function OpenCommentBox({
   // In a ConversationLayout's box: the reader's own comment brings the comments down to it as it is drawn.
   const layout = useContext(sendsInLayout)
   const go = useCallback(
-    (ed: Editor): boolean => {
+    /** Sends what the box holds, or `again`: words a send cut short by a trip to sign in, sent again by themselves. */
+    (ed: Editor, again?: JSONContent): boolean => {
       layout?.sending()
-      const body = ed.getJSON()
-      const sent = files.filter((f) => f.state === 'ready')
+      const body = again ?? ed.getJSON()
+      const sent = again ? [] : files.filter((f) => f.state === 'ready')
       const sentUnder = underOf(body)
       setRefused(null)
-      const answered = (answer: Promise<SendAnswer>) => answer.catch((reason: unknown): SendAnswer => ({ accepted: false, reason }))
+      // Unanswered: kept for this tab until the answer, and in the draft (PEEKS-18).
+      unanswered.current += 1
+      if (sendKey) holdSend(sendKey, body)
+      const answered = (answer: Promise<SendAnswer>) =>
+        answer
+          .catch((reason: unknown): SendAnswer => ({ accepted: false, reason }))
+          .then((answer) => {
+            unanswered.current -= 1
+            if (sendKey) releaseSend(sendKey)
+            return answer
+          })
+      // Sent: the draft goes, unless it holds words written since.
+      const sentFromDraft = () => {
+        const kept = draft?.read()
+        if (!kept || sameWords(kept, body)) draft?.clear()
+      }
+      // Refused: the words back in the box, above anything written since.
+      const putBack = () => {
+        if (isEmpty(ed)) ed.commands.setContent(body)
+        else ed.commands.insertContentAt(0, body.content ?? [])
+        ed.commands.focus('end')
+      }
       if (showsAtOnce) {
         // Shown at once: the box empties now (the send box clears it); a refusal puts the words back above anything written since,
         // and what ✕ took off with them.
         const took = removed
-        setFiles((all) => all.filter((f) => f.state !== 'ready'))
-        draft?.clear()
+        if (!again) setFiles((all) => all.filter((f) => f.state !== 'ready'))
         onSent?.(body, sent, sentUnder)
         void answered(send(body, sent, sentUnder)).then((answer) => {
-          if (answer.accepted) return
+          if (answer.accepted) return sentFromDraft()
           layout?.refused()
           onRefused?.()
           if (ed.isDestroyed) {
@@ -858,9 +905,7 @@ function OpenCommentBox({
             draft?.write(body)
             return
           }
-          if (isEmpty(ed)) ed.commands.setContent(body)
-          else ed.commands.insertContentAt(0, body.content ?? [])
-          ed.commands.focus('end')
+          putBack()
           setRemoved((now) => new Set([...now, ...took]))
           setFiles((all) => [...sent, ...all])
           setRefused(sendRefusal(answer.reason, reply))
@@ -873,19 +918,29 @@ function OpenCommentBox({
         setSending(false)
         if (!answer.accepted) {
           layout?.refused()
+          if (again && !ed.isDestroyed) putBack()
           setRefused(sendRefusal(answer.reason, reply))
           return
         }
-        if (!ed.isDestroyed) ed.commands.clearContent(true)
+        if (!again && !ed.isDestroyed) ed.commands.clearContent(true)
         setRemoved(new Set())
         setFiles((all) => all.filter((f) => !sent.includes(f)))
-        draft?.clear()
+        sentFromDraft()
         onSent?.(body, sent, sentUnder)
       })
       return false
     },
-    [files, removed, underOf, showsAtOnce, send, draft, onSent, onRefused, layout, reply],
+    [files, removed, underOf, showsAtOnce, send, draft, sendKey, onSent, onRefused, layout, reply],
   )
+
+  // Back in the tab a send left to sign in from: it goes out once, by itself (Miky, 22 Dec 2026).
+  const resend = useRef(resumed)
+  useEffect(() => {
+    const again = resend.current
+    if (!again || !editor || editor.isDestroyed) return
+    resend.current = undefined
+    go(editor, again)
+  }, [editor, go])
 
   // An edit holding nothing, no words and no file, cannot be saved: Save is off, and nothing is said (Miky, 4 Nov). One
   // emptied of its words that keeps a file is saved, in every app.
