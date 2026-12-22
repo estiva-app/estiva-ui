@@ -114,26 +114,45 @@ export function forgetHeldSends(): void {
   }
 }
 
+/** What is kept for `key` by name: `due` to be sent again, oldest first, and `stale`, too old to be. */
+function heldFor(s: Storage, key: string, now: number): { due: { name: string; held: Held }[]; stale: string[] } {
+  const left = Number(s.getItem(LEFT) ?? 0)
+  const due: { name: string; held: Held }[] = []
+  const stale: string[] = []
+  for (const name of namesFrom(s, `${HELD}${key}\u0000`)) {
+    const held = JSON.parse(s.getItem(name) ?? 'null') as Held | null
+    if (!held || now - held.at > HELD_FOR_MS) stale.push(name)
+    else if (left >= held.at) due.push({ name, held })
+  }
+  return { due: due.sort((a, b) => a.held.at - b.held.at), stale }
+}
+
+/**
+ * The words {@link takeHeldSends} would take now, all left where they are: for a box while it is drawn, because React
+ * may throw that draw away (another part of the page still loading) and draw the box again.
+ */
+export function readHeldSends(key: string, now = Date.now()): JSONContent[] {
+  const s = store()
+  if (!s) return []
+  try {
+    return heldFor(s, key, now).due.map((d) => d.held.body)
+  } catch {
+    return []
+  }
+}
+
 /**
  * The words to send again for `key`, once, oldest first: kept before the tab left to sign in, at most
  * {@link HELD_FOR_MS} ago. Only those are taken out, so a box mounted again while a send waits for its answer keeps it.
+ * Call it only when they are sent at once: what is taken is kept nowhere else but the draft.
  */
 export function takeHeldSends(key: string, now = Date.now()): JSONContent[] {
   const s = store()
   if (!s) return []
   try {
-    const left = Number(s.getItem(LEFT) ?? 0)
-    const due: Held[] = []
-    for (const name of namesFrom(s, `${HELD}${key}\u0000`)) {
-      const held = JSON.parse(s.getItem(name) ?? 'null') as Held | null
-      const stale = !held || now - held.at > HELD_FOR_MS
-      if (stale) s.removeItem(name)
-      else if (left >= held.at) {
-        s.removeItem(name)
-        due.push(held)
-      }
-    }
-    return due.sort((a, b) => a.at - b.at).map((h) => h.body)
+    const { due, stale } = heldFor(s, key, now)
+    for (const name of [...stale, ...due.map((d) => d.name)]) s.removeItem(name)
+    return due.map((d) => d.held.body)
   } catch {
     return []
   }

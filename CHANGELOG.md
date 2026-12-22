@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.142.7 — 2026-12-22
+
+**A message held for the sign-in screen goes out in Ship too** (f3bc9f7b). Back from the screen's tap, Ship's box
+opened holding the words and never sent them (seen on production as QA-1). Ship draws its conversation while another
+part of the page still loads, and React can throw that first draw away. The held words were taken out of the tab's
+storage during it, and were lost with it.
+
+- `CommentBox` only reads the held words while it is drawn, and takes them out as it sends them, once it is on the
+  page. They still go out once.
+- Callers: nothing to change. Peek and Leaf use the same box, so they take this version too.
+
 ## 0.142.6 — 2026-12-22
 
 **The placeholder goes once an empty line is a heading, a list or a quote** (PEE-120; Katerina, 18 Dec: typing `#` or
