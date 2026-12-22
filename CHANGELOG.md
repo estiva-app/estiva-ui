@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.142.5 — 2026-12-22
+
+**A message sent just as the key turns out locked is no longer lost** (PEEKS-18; Miky, 22 Dec: "it is sent"). In
+Chrome and Edge, pressing Send can be the moment an app finds its key locked on this browser. The app then takes the
+whole tab to the sign-in card before the send is signed. A box that `showsAtOnce` had already dropped the draft, so
+Peek and Leaf lost the message (checked on production as QA-1).
+
+- `CommentBox` keeps the sent words in its draft until the send is answered, in both sending modes. A tab that goes
+  away before the answer finds them in the box again. On the answer the draft goes, unless it holds words written since.
+- New prop `sendKey`, the draft's key together with the signed-in person's key: the box keeps each unanswered send for
+  its tab. Back in that tab after a trip to sign in, it sends each of them once, in order, by itself, and opens empty.
+  Under another person's key nothing is sent.
+- New helper `leavingToSignIn()`, from the main entry: an app calls it just before it takes the tab to sign in (the
+  Continue card, an ended sign-in's screen). Only a send made before that call, and at most ten minutes ago, is sent
+  again. A send cut short by a reload or a closed tab is never sent twice. It waits in the box.
+- New helper `forgetHeldSends()`, from the main entry: an app calls it at sign-out, so nothing held is sent again.
+- Not sent again, the words waiting in the box instead: a send with files (the files would not go with it), and a
+  send already sent again once and cut short by a second trip (Back on the card, not the tap).
+
+Nothing changes for an app that gives no `sendKey`, except the draft kept until the answer.
+
 ## 0.142.4 — 2026-12-18
 
 **Words are kept as you type, not only as the page goes** (Leaf, LFB-31). A browser leaving for another site runs the old

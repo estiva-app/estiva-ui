@@ -17,6 +17,7 @@ import { CommentBox, commentBoxRows, keepCommentBoxWarm, type BoxUnder, type Com
 import type { MentionPerson, ReferenceSection } from './ComposerTriggers'
 import { ConversationCard } from './ConversationCard'
 import { ConversationLayout } from './ConversationLayout'
+import { forgetHeldSends, leavingToSignIn } from './heldSend'
 
 const PEOPLE: MentionPerson[] = [{ id: 'one', name: 'Person one', pubkey: 'b'.repeat(64) }]
 const INSERT = [commentBoxRows.file, commentBoxRows.mention, commentBoxRows.urgent, commentBoxRows.reference]
@@ -223,6 +224,160 @@ describe('sending, shown at once', () => {
     expect(editorOf().getText()).toBe('Hello there')
     expect(onRefused).toHaveBeenCalledTimes(1)
     expect(screen.getByText('Not sent: you can no longer write here. Your text is back in the box.')).toBeTruthy()
+  })
+})
+
+describe('a send cut short by a trip to sign in (PEEKS-18)', () => {
+  afterEach(() => window.sessionStorage.clear())
+  const kept = () => {
+    let body: JSONContent | undefined
+    const draft: CommentBoxDraft = { read: () => body, write: (b) => void (body = b), clear: () => void (body = undefined) }
+    return { draft, now: () => body }
+  }
+
+  for (const showsAtOnce of [true, false]) {
+    const how = showsAtOnce ? 'shown at once' : 'held'
+    it(`${how}: Send, then the tab leaves to sign in before the answer; back in that tab, it goes out once by itself and the box is empty`, async () => {
+      const { draft, now } = kept()
+      const first = vi.fn<CommentBoxProps['send']>(() => new Promise<SendAnswer>(() => {}))
+      const page = render(<Box showsAtOnce={showsAtOnce} draft={draft} sendKey="topic-1" send={first} />)
+      await type('Sent as the key locked')
+      await press('Enter')
+      expect(first).toHaveBeenCalledTimes(1)
+      leavingToSignIn()
+      page.unmount()
+      const again = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+      render(<Box showsAtOnce={showsAtOnce} draft={draft} sendKey="topic-1" send={again} />)
+      await settle()
+      expect(again).toHaveBeenCalledTimes(1)
+      expect(textOf(again.mock.calls[0][0])).toBe('Sent as the key locked')
+      expect(editorOf().getText()).toBe('')
+      expect(now()).toBeUndefined()
+      // Opened once more: nothing goes out twice.
+      cleanup()
+      const third = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+      render(<Box showsAtOnce={showsAtOnce} draft={draft} sendKey="topic-1" send={third} />)
+      await settle()
+      expect(third).not.toHaveBeenCalled()
+    })
+  }
+
+  it('cut short by a reload, not a trip to sign in: the words wait in the box, and nothing is sent again, even after a sign-in that follows', async () => {
+    const { draft } = kept()
+    const page = render(<Box showsAtOnce draft={draft} sendKey="topic-1" send={() => new Promise<SendAnswer>(() => {})} />)
+    await type('Maybe already on the relay')
+    await press('Enter')
+    vi.setSystemTime(Date.now() + 50)
+    window.dispatchEvent(new Event('pagehide'))
+    page.unmount()
+    // The reloaded page finds its sign-in gone and goes to sign in before the box is back.
+    vi.setSystemTime(Date.now() + 50)
+    leavingToSignIn()
+    const again = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+    render(<Box showsAtOnce draft={draft} sendKey="topic-1" send={again} />)
+    await settle()
+    expect(again).not.toHaveBeenCalled()
+    expect(editorOf().getText()).toBe('Maybe already on the relay')
+  })
+
+  it('back in another tab after the trip: the words wait in the box, unsent', async () => {
+    const { draft } = kept()
+    const page = render(<Box showsAtOnce draft={draft} sendKey="topic-1" send={() => new Promise<SendAnswer>(() => {})} />)
+    await type('Sent from the first tab')
+    await press('Enter')
+    leavingToSignIn()
+    page.unmount()
+    window.sessionStorage.clear()
+    const again = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+    render(<Box showsAtOnce draft={draft} sendKey="topic-1" send={again} />)
+    await settle()
+    expect(again).not.toHaveBeenCalled()
+    expect(editorOf().getText()).toBe('Sent from the first tab')
+  })
+
+  it('a send answered before a later trip is not sent again, and words written since stay in the box', async () => {
+    const { draft, now } = kept()
+    const answer = later<SendAnswer>()
+    const page = render(<Box showsAtOnce draft={draft} sendKey="topic-1" send={() => answer.promise} />)
+    await type('First message')
+    await press('Enter')
+    await type('Second, still writing')
+    answer.answer({ accepted: true })
+    await settle()
+    expect(textOf(now()!)).toBe('Second, still writing')
+    leavingToSignIn()
+    page.unmount()
+    const again = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+    render(<Box showsAtOnce draft={draft} sendKey="topic-1" send={again} />)
+    await settle()
+    expect(again).not.toHaveBeenCalled()
+    expect(editorOf().getText()).toBe('Second, still writing')
+  })
+
+  it('two sends cut short by the same trip both go out once, in the order they were sent', async () => {
+    const { draft } = kept()
+    const page = render(<Box showsAtOnce draft={draft} sendKey="me:topic-1" send={() => new Promise<SendAnswer>(() => {})} />)
+    await type('First')
+    await press('Enter')
+    vi.setSystemTime(Date.now() + 10)
+    await type('Second')
+    await press('Enter')
+    leavingToSignIn()
+    page.unmount()
+    const again = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+    render(<Box showsAtOnce draft={draft} sendKey="me:topic-1" send={again} />)
+    await settle()
+    expect(again.mock.calls.map((call) => textOf(call[0]))).toEqual(['First', 'Second'])
+  })
+
+  // The ways back that are not the tap: the words wait in the box and are never sent by themselves.
+  const leftAndBack = async (between: () => void, backAs = 'me:topic-1') => {
+    const { draft } = kept()
+    const page = render(<Box showsAtOnce draft={draft} sendKey="me:topic-1" send={() => new Promise<SendAnswer>(() => {})} />)
+    await type('Waiting on the key')
+    await press('Enter')
+    leavingToSignIn()
+    page.unmount()
+    between()
+    const again = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+    render(<Box showsAtOnce draft={draft} sendKey={backAs} send={again} />)
+    await settle()
+    return again
+  }
+
+  it('signed out on the way: nothing is sent, by anyone', async () => {
+    expect(await leftAndBack(() => forgetHeldSends())).not.toHaveBeenCalled()
+  })
+
+  it('another person signed in on the tab: nothing is sent under their name', async () => {
+    expect(await leftAndBack(() => {}, 'someone-else:topic-1')).not.toHaveBeenCalled()
+  })
+
+  it('back after more than ten minutes: nothing is sent by itself, and the words are in the box', async () => {
+    const again = await leftAndBack(() => vi.setSystemTime(Date.now() + 11 * 60_000))
+    expect(again).not.toHaveBeenCalled()
+    expect(editorOf().getText()).toBe('Waiting on the key')
+  })
+
+  it('sent again and cut short by a second trip (Back on the card, not the tap): it is not sent a third time, and the words are in the box', async () => {
+    const { draft } = kept()
+    const page = render(<Box showsAtOnce draft={draft} sendKey="me:topic-1" send={() => new Promise<SendAnswer>(() => {})} />)
+    await type('Waiting on the key')
+    await press('Enter')
+    leavingToSignIn()
+    page.unmount()
+    const stillLocked = vi.fn<CommentBoxProps['send']>(() => new Promise<SendAnswer>(() => {}))
+    const back = render(<Box showsAtOnce draft={draft} sendKey="me:topic-1" send={stillLocked} />)
+    await settle()
+    expect(stillLocked).toHaveBeenCalledTimes(1)
+    vi.setSystemTime(Date.now() + 10)
+    leavingToSignIn()
+    back.unmount()
+    const third = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+    render(<Box showsAtOnce draft={draft} sendKey="me:topic-1" send={third} />)
+    await settle()
+    expect(third).not.toHaveBeenCalled()
+    expect(editorOf().getText()).toBe('Waiting on the key')
   })
 })
 

@@ -4,8 +4,8 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.142.4",
-    "exports": 273,
+    "packageVersion": "0.142.5",
+    "exports": 275,
     "typeExports": 294,
     "files": null
   },
@@ -2574,6 +2574,12 @@
           "takes": "CommentBoxDraft",
           "required": false,
           "note": "Keeps what is written when the box goes away."
+        },
+        {
+          "name": "sendKey",
+          "takes": "text",
+          "required": false,
+          "note": "Where this box's unanswered sends are kept for its tab: the draft's key with the signed-in person's key, so nobody else signing in on the tab sends them."
         },
         {
           "name": "edit",
@@ -5203,6 +5209,25 @@
       "looks": []
     },
     {
+      "name": "forgetHeldSends",
+      "repo": "estiva-ui",
+      "kind": "helper",
+      "importPath": "@estiva-app/ui",
+      "sourceFile": "src/heldSend.ts",
+      "purpose": "Call at sign-out: nothing sent before it is ever sent again, by anyone, and no words are left in the tab.",
+      "purposeFrom": "comment",
+      "props": [],
+      "variants": [],
+      "ownsBehaviours": [],
+      "status": "stable",
+      "migrationStage": null,
+      "docsId": null,
+      "storyId": null,
+      "docPage": null,
+      "app": null,
+      "looks": []
+    },
+    {
       "name": "Form",
       "repo": "estiva-ui",
       "kind": "component",
@@ -6356,6 +6381,25 @@
       "docsId": "links-references-kindicon--docs",
       "storyId": "links-references-kindicon--default",
       "docPage": "src/KindIcon.mdx",
+      "app": null,
+      "looks": []
+    },
+    {
+      "name": "leavingToSignIn",
+      "repo": "estiva-ui",
+      "kind": "helper",
+      "importPath": "@estiva-app/ui",
+      "sourceFile": "src/heldSend.ts",
+      "purpose": "Call just before the app takes this tab to sign in: what was sent and not yet answered is sent again on return.",
+      "purposeFrom": "comment",
+      "props": [],
+      "variants": [],
+      "ownsBehaviours": [],
+      "status": "stable",
+      "migrationStage": null,
+      "docsId": null,
+      "storyId": null,
+      "docPage": null,
       "app": null,
       "looks": []
     },
