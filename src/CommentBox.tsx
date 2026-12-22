@@ -714,7 +714,8 @@ function OpenCommentBox({
   const rows = insert.filter((c) => !(!takesFiles && c.key === commentBoxRows.file.key) && !(edit && c.key === commentBoxRows.urgent.key))
   // Back in the tab a send left to sign in from: those words go out again, so the box does not open with them too.
   // Only read here: a draw React throws away must not take them with it. They are taken as they are sent, below.
-  const [resumed] = useState(() => (sendKey && !edit ? readHeldSends(sendKey) : []))
+  const [openedAt] = useState(() => Date.now())
+  const [resumed] = useState(() => (sendKey && !edit ? readHeldSends(sendKey, openedAt) : []))
   const opensWith = () => {
     const kept = draft?.read()
     return kept && resumed.some((body) => sameWords(kept, body)) ? undefined : kept
@@ -947,8 +948,9 @@ function OpenCommentBox({
     if (resend.current === 0 || !sendKey || !editor || editor.isDestroyed) return
     unanswered.current -= resend.current
     resend.current = 0
-    for (const body of takeHeldSends(sendKey)) go(editor, body)
-  }, [editor, go, sendKey])
+    // As of the draw that read them: words that box opened without are sent, even if their ten minutes ended since.
+    for (const body of takeHeldSends(sendKey, openedAt)) go(editor, body)
+  }, [editor, go, sendKey, openedAt])
 
   // An edit holding nothing, no words and no file, cannot be saved: Save is off, and nothing is said (Miky, 4 Nov). One
   // emptied of its words that keeps a file is saved, in every app.

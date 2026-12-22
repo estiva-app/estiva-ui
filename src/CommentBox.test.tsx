@@ -4,7 +4,7 @@
  * sending held or shown at once, a refusal putting the words back, the edit
  * mode, drafts, files and the read-only line.
  */
-import { act, Suspense, use, useState } from 'react'
+import { act, Suspense, use, useLayoutEffect, useState } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { LinkChips } from './LinkChips'
@@ -388,6 +388,31 @@ describe('a send cut short by a trip to sign in (PEEKS-18)', () => {
     expect(again.mock.calls.map((call) => textOf(call[0]))).toEqual(['Sent as the key locked'])
     expect(editorOf().getText()).toBe('')
     expect(now()).toBeUndefined()
+  })
+
+  it('the ten minutes end just as the box is back, after it opened empty: the words still go out', async () => {
+    const { draft } = kept()
+    const page = render(<Box draft={draft} sendKey="me:topic-1" send={() => new Promise<SendAnswer>(() => {})} />)
+    await type('Sent as the key locked')
+    await press('Enter')
+    leavingToSignIn()
+    page.unmount()
+    vi.setSystemTime(Date.now() + 10 * 60_000 - 1)
+    const again = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+    // The clock moves on between the box's draw and its effects.
+    function Moment() {
+      useLayoutEffect(() => void vi.setSystemTime(Date.now() + 1000), [])
+      return null
+    }
+    render(
+      <>
+        <Box draft={draft} sendKey="me:topic-1" send={again} />
+        <Moment />
+      </>,
+    )
+    await settle()
+    expect(again.mock.calls.map((call) => textOf(call[0]))).toEqual(['Sent as the key locked'])
+    expect(editorOf().getText()).toBe('')
   })
 
   it('sent again and cut short by a second trip (Back on the card, not the tap): it is not sent a third time, and the words are in the box', async () => {
