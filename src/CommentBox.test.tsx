@@ -1250,6 +1250,18 @@ describe('the box draws only what a message can hold (PEE-83)', () => {
     expect(box().querySelector('h2')?.textContent).toBe('smaller')
   })
 
+  it('a heading or a list chosen on the empty line takes the placeholder away, and Send stays off (PEE-120)', async () => {
+    for (const typed of ['# ', '## ', '- ']) {
+      render(<Box />)
+      expect(screen.getByText('Write…')).toBeTruthy()
+      await keys(typed)
+      expect(box().querySelector('h1, h2, ul')).not.toBeNull()
+      expect(screen.queryByText('Write…')).toBeNull()
+      expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true)
+      cleanup()
+    }
+  })
+
   it('a pasted divider, deep heading and struck words come in as their words', async () => {
     render(<Box />)
     await act(async () => {

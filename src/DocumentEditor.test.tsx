@@ -663,6 +663,19 @@ describe('the page closing', () => {
   })
 })
 
+describe('the placeholder', () => {
+  it('is said on an empty line, and not over a heading or a list chosen on it (PEE-120)', () => {
+    render(<Doc value="" placeholder="Write something" />)
+    expect(screen.getByText('Write something')).toBeTruthy()
+    act(() => void editorOf().commands.setHeading({ level: 1 }))
+    expect(screen.queryByText('Write something')).toBeNull()
+    act(() => void editorOf().commands.setParagraph())
+    expect(screen.getByText('Write something')).toBeTruthy()
+    act(() => void editorOf().commands.toggleBulletList())
+    expect(screen.queryByText('Write something')).toBeNull()
+  })
+})
+
 describe('[ and /', () => {
   it('[ opens the list the app supplies, and a pick puts the chip in the text', async () => {
     render(<Doc references={references} />)

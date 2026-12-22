@@ -11,6 +11,7 @@ import type { HandleBlock } from './BlockHandle'
 import { AttachmentNode, BlockId, Callout, Checklist, ReferenceNode, UnknownBlock, isChecklistTick, type AttachmentViewProps, type ReferenceViewProps } from './BlockNodes'
 import { Button } from './Button'
 import { Card } from './Card'
+import { onlyPlainLines } from './commentBoxFrame'
 import { cn } from './cn'
 import { CodeBlockColours } from './CodeBlockColours'
 import { CommentHighlights, PassageMarks, anchorOfSelection, type SelectionAnchor } from './CommentHighlights'
@@ -788,7 +789,7 @@ export function DocumentEditor({
     if (editor && !editor.isDestroyed && editor.isEditable === readOnly) editor.setEditable(!readOnly, false)
   }, [editor, readOnly])
 
-  const empty = useEditorState({ editor, selector: ({ editor: ed }) => !ed || ed.isEmpty })
+  const empty = useEditorState({ editor, selector: ({ editor: ed }) => !ed || (ed.isEmpty && onlyPlainLines(ed)) })
 
   // "Load it": theirs replaces what you have not saved.
   const load = () => {
