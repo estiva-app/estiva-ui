@@ -4,8 +4,8 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.142.4",
-    "exports": 274,
+    "packageVersion": "0.142.5",
+    "exports": 275,
     "typeExports": 294,
     "files": null
   },
@@ -2579,7 +2579,7 @@
           "name": "sendKey",
           "takes": "text",
           "required": false,
-          "note": "Where this box's unanswered send is kept for its tab (the draft's key will do)."
+          "note": "Where this box's unanswered sends are kept for its tab: the draft's key with the signed-in person's key, so nobody else signing in on the tab sends them."
         },
         {
           "name": "edit",
@@ -5205,6 +5205,25 @@
       "docsId": "people-followswitch--docs",
       "storyId": "people-followswitch--important",
       "docPage": "src/FollowSwitch.mdx",
+      "app": null,
+      "looks": []
+    },
+    {
+      "name": "forgetHeldSends",
+      "repo": "estiva-ui",
+      "kind": "helper",
+      "importPath": "@estiva-app/ui",
+      "sourceFile": "src/heldSend.ts",
+      "purpose": "Call at sign-out: nothing sent before it is ever sent again, by anyone, and no words are left in the tab.",
+      "purposeFrom": "comment",
+      "props": [],
+      "variants": [],
+      "ownsBehaviours": [],
+      "status": "stable",
+      "migrationStage": null,
+      "docsId": null,
+      "storyId": null,
+      "docPage": null,
       "app": null,
       "looks": []
     },

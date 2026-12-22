@@ -17,7 +17,7 @@ import { CommentBox, commentBoxRows, keepCommentBoxWarm, type BoxUnder, type Com
 import type { MentionPerson, ReferenceSection } from './ComposerTriggers'
 import { ConversationCard } from './ConversationCard'
 import { ConversationLayout } from './ConversationLayout'
-import { leavingToSignIn } from './heldSend'
+import { forgetHeldSends, leavingToSignIn } from './heldSend'
 
 const PEOPLE: MentionPerson[] = [{ id: 'one', name: 'Person one', pubkey: 'b'.repeat(64) }]
 const INSERT = [commentBoxRows.file, commentBoxRows.mention, commentBoxRows.urgent, commentBoxRows.reference]
@@ -312,6 +312,72 @@ describe('a send cut short by a trip to sign in (PEEKS-18)', () => {
     await settle()
     expect(again).not.toHaveBeenCalled()
     expect(editorOf().getText()).toBe('Second, still writing')
+  })
+
+  it('two sends cut short by the same trip both go out once, in the order they were sent', async () => {
+    const { draft } = kept()
+    const page = render(<Box showsAtOnce draft={draft} sendKey="me:topic-1" send={() => new Promise<SendAnswer>(() => {})} />)
+    await type('First')
+    await press('Enter')
+    vi.setSystemTime(Date.now() + 10)
+    await type('Second')
+    await press('Enter')
+    leavingToSignIn()
+    page.unmount()
+    const again = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+    render(<Box showsAtOnce draft={draft} sendKey="me:topic-1" send={again} />)
+    await settle()
+    expect(again.mock.calls.map((call) => textOf(call[0]))).toEqual(['First', 'Second'])
+  })
+
+  // The ways back that are not the tap: the words wait in the box and are never sent by themselves.
+  const leftAndBack = async (between: () => void, backAs = 'me:topic-1') => {
+    const { draft } = kept()
+    const page = render(<Box showsAtOnce draft={draft} sendKey="me:topic-1" send={() => new Promise<SendAnswer>(() => {})} />)
+    await type('Waiting on the key')
+    await press('Enter')
+    leavingToSignIn()
+    page.unmount()
+    between()
+    const again = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+    render(<Box showsAtOnce draft={draft} sendKey={backAs} send={again} />)
+    await settle()
+    return again
+  }
+
+  it('signed out on the way: nothing is sent, by anyone', async () => {
+    expect(await leftAndBack(() => forgetHeldSends())).not.toHaveBeenCalled()
+  })
+
+  it('another person signed in on the tab: nothing is sent under their name', async () => {
+    expect(await leftAndBack(() => {}, 'someone-else:topic-1')).not.toHaveBeenCalled()
+  })
+
+  it('back after more than ten minutes: nothing is sent by itself, and the words are in the box', async () => {
+    const again = await leftAndBack(() => vi.setSystemTime(Date.now() + 11 * 60_000))
+    expect(again).not.toHaveBeenCalled()
+    expect(editorOf().getText()).toBe('Waiting on the key')
+  })
+
+  it('sent again and cut short by a second trip (Back on the card, not the tap): it is not sent a third time, and the words are in the box', async () => {
+    const { draft } = kept()
+    const page = render(<Box showsAtOnce draft={draft} sendKey="me:topic-1" send={() => new Promise<SendAnswer>(() => {})} />)
+    await type('Waiting on the key')
+    await press('Enter')
+    leavingToSignIn()
+    page.unmount()
+    const stillLocked = vi.fn<CommentBoxProps['send']>(() => new Promise<SendAnswer>(() => {}))
+    const back = render(<Box showsAtOnce draft={draft} sendKey="me:topic-1" send={stillLocked} />)
+    await settle()
+    expect(stillLocked).toHaveBeenCalledTimes(1)
+    vi.setSystemTime(Date.now() + 10)
+    leavingToSignIn()
+    back.unmount()
+    const third = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
+    render(<Box showsAtOnce draft={draft} sendKey="me:topic-1" send={third} />)
+    await settle()
+    expect(third).not.toHaveBeenCalled()
+    expect(editorOf().getText()).toBe('Waiting on the key')
   })
 })
 

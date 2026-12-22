@@ -39,12 +39,15 @@ import { isSuggestionOpen } from './suggestionPopup'
 import { ToolbarButton } from './Toolbar'
 import { caretOnOpen } from './threadCard'
 import { sendsInLayout } from './conversationScroll'
-import { holdSend, releaseSend, takeHeldSend } from './heldSend'
+import { holdSend, releaseSend, takeHeldSends } from './heldSend'
 
-/** The words a document says, and the people and links it names, without its marks: a draft read back from its stored text says the same as the document it was kept from. */
+/**
+ * The words a document says, and where a person or a link stands in them, without marks or attributes: a draft read
+ * back from its stored text gives a chip other attributes than the document it was kept from, and must still match.
+ */
 function wordsOf(doc: JSONContent): string {
   if (typeof doc.text === 'string') return doc.text
-  const own = doc.attrs ? Object.values(doc.attrs).filter((v) => typeof v === 'string').join(' ') : ''
+  const own = doc.content || doc.type === 'paragraph' || doc.type === 'hardBreak' ? '' : `[${doc.type ?? ''}]`
   return `${own}${(doc.content ?? []).map(wordsOf).join(doc.type === 'doc' ? '\n' : '')}`.trim()
 }
 const sameWords = (a: JSONContent, b: JSONContent) => wordsOf(a).replace(/\s+/g, ' ') === wordsOf(b).replace(/\s+/g, ' ')
@@ -218,8 +221,10 @@ export interface CommentBoxProps {
   /** Keeps what is written when the box goes away. Give the box a React `key` per destination. */
   draft?: CommentBoxDraft
   /**
-   * Where this box's unanswered send is kept for its tab (the draft's key will do). Given, a send cut short when the app
-   * took the tab to sign in ({@link leavingToSignIn}) goes out once, by itself, when the box is back in that tab.
+   * Where this box's unanswered sends are kept for its tab: the draft's key with the signed-in person's key, so nobody
+   * else signing in on the tab sends them. Given, a send cut short when the app took the tab to sign in
+   * ({@link leavingToSignIn}) goes out once, by itself, when the box is back in that tab. The app calls
+   * {@link forgetHeldSends} at sign-out.
    */
   sendKey?: string
   /** Editing something already sent. */
@@ -708,10 +713,10 @@ function OpenCommentBox({
   const takesFiles = !!upload && (!edit || !!edit.writesFiles)
   const rows = insert.filter((c) => !(!takesFiles && c.key === commentBoxRows.file.key) && !(edit && c.key === commentBoxRows.urgent.key))
   // Back in the tab a send left to sign in from: those words go out again, so the box does not open with them too.
-  const [resumed] = useState(() => (sendKey && !edit ? takeHeldSend(sendKey) : undefined))
+  const [resumed] = useState(() => (sendKey && !edit ? takeHeldSends(sendKey) : []))
   const opensWith = () => {
     const kept = draft?.read()
-    return resumed && kept && sameWords(kept, resumed) ? undefined : kept
+    return kept && resumed.some((body) => sameWords(kept, body)) ? undefined : kept
   }
   const { editor, hold } = useBoxEditor({ extensions, referenceView: referenceView ?? null }, edit?.body ?? opensWith(), {
     editable: !closed,
@@ -777,7 +782,8 @@ function OpenCommentBox({
 
   // Sends not answered yet. While there is one, the box emptied by Send keeps the sent words in its draft, so a tab
   // that goes away before the answer (to sign in, closed) finds them in the box again (PEEKS-18).
-  const unanswered = useRef(0)
+  // Words about to be sent again count from the start: the box opened without them, and their draft stays.
+  const unanswered = useRef(resumed.length)
 
   // Drafts: every change is kept, and an empty box is no draft.
   useEffect(() => {
@@ -868,15 +874,16 @@ function OpenCommentBox({
       const sent = again ? [] : files.filter((f) => f.state === 'ready')
       const sentUnder = underOf(body)
       setRefused(null)
-      // Unanswered: kept for this tab until the answer, and in the draft (PEEKS-18).
+      // Unanswered: in the draft until the answer, and kept for this tab (PEEKS-18). Not kept: a send with files, whose
+      // files would not go with it, and one already sent again, which gets one try; their words wait in the box.
       unanswered.current += 1
-      if (sendKey) holdSend(sendKey, body)
+      const held = sendKey && !again && sent.length === 0 ? holdSend(sendKey, body) : undefined
       const answered = (answer: Promise<SendAnswer>) =>
         answer
           .catch((reason: unknown): SendAnswer => ({ accepted: false, reason }))
           .then((answer) => {
             unanswered.current -= 1
-            if (sendKey) releaseSend(sendKey)
+            releaseSend(held)
             return answer
           })
       // Sent: the draft goes, unless it holds words written since.
@@ -937,9 +944,10 @@ function OpenCommentBox({
   const resend = useRef(resumed)
   useEffect(() => {
     const again = resend.current
-    if (!again || !editor || editor.isDestroyed) return
-    resend.current = undefined
-    go(editor, again)
+    if (again.length === 0 || !editor || editor.isDestroyed) return
+    resend.current = []
+    unanswered.current -= again.length
+    for (const body of again) go(editor, body)
   }, [editor, go])
 
   // An edit holding nothing, no words and no file, cannot be saved: Save is off, and nothing is said (Miky, 4 Nov). One
