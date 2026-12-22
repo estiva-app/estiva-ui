@@ -30,10 +30,31 @@ function store(): Storage | undefined {
   }
 }
 
+/**
+ * The page is going (a reload, a closed tab, a link) and the app did not say it was taking the tab to sign in: every
+ * unanswered send made since is let go, because it may already be on the relay. Its words wait in the draft.
+ */
+function letGoUnlessSigningIn(): void {
+  const s = store()
+  if (!s) return
+  try {
+    const left = Number(s.getItem(LEFT) ?? 0)
+    for (let i = s.length - 1; i >= 0; i--) {
+      const name = s.key(i)
+      if (!name?.startsWith(HELD)) continue
+      const held = JSON.parse(s.getItem(name) ?? 'null') as Held | null
+      if (!held || held.at > left) s.removeItem(name)
+    }
+  } catch {
+    // Nothing kept is sent again only after a trip to sign in, and this was none.
+  }
+}
+
 /** Keep `body` as `key`'s unanswered send. */
 export function holdSend(key: string, body: JSONContent, now = Date.now()): void {
   try {
     store()?.setItem(HELD + key, JSON.stringify({ body, at: now } satisfies Held))
+    window.addEventListener('pagehide', letGoUnlessSigningIn, { once: true })
   } catch {
     // Full or refused: the words still wait in the draft.
   }

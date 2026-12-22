@@ -262,12 +262,17 @@ describe('a send cut short by a trip to sign in (PEEKS-18)', () => {
     })
   }
 
-  it('cut short by a reload, not a trip to sign in: the words wait in the box, and nothing is sent again', async () => {
+  it('cut short by a reload, not a trip to sign in: the words wait in the box, and nothing is sent again, even after a sign-in that follows', async () => {
     const { draft } = kept()
     const page = render(<Box showsAtOnce draft={draft} sendKey="topic-1" send={() => new Promise<SendAnswer>(() => {})} />)
     await type('Maybe already on the relay')
     await press('Enter')
+    vi.setSystemTime(Date.now() + 50)
+    window.dispatchEvent(new Event('pagehide'))
     page.unmount()
+    // The reloaded page finds its sign-in gone and goes to sign in before the box is back.
+    vi.setSystemTime(Date.now() + 50)
+    leavingToSignIn()
     const again = vi.fn<CommentBoxProps['send']>(async () => ({ accepted: true }))
     render(<Box showsAtOnce draft={draft} sendKey="topic-1" send={again} />)
     await settle()
