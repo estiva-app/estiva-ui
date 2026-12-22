@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.142.6 — 2026-12-22
+
+**The placeholder goes once an empty line is a heading, a list or a quote** (PEE-120; Katerina, 18 Dec: typing `#` or
+`##` breaks the placeholder text). It is drawn over the first line in its own size, so over an empty heading it sat
+beside a taller caret and still offered "headings and lists". It is back when the line is plain again.
+
+- `CommentBox` and `SendBox`, `DocumentEditor`, `DocumentField`. Send stays off on an empty heading or list, as before.
+- Callers: nothing to change in Peek, Ship or Leaf.
+
 ## 0.142.5 — 2026-12-22
 
 **A message sent just as the key turns out locked is no longer lost** (PEEKS-18; Miky, 22 Dec: "it is sent"). In

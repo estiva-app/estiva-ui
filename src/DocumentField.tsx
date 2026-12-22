@@ -3,6 +3,7 @@ import type { AnyExtension, Editor } from '@tiptap/core'
 import { EditorContent, useEditor, useEditorState, type JSONContent } from '@tiptap/react'
 import type { AttachmentViewProps, ReferenceViewProps } from './BlockNodes'
 import { cn } from './cn'
+import { onlyPlainLines } from './commentBoxFrame'
 import { documentExtensions, type DocumentCodec, type DocumentMentions, type DocumentReferences } from './DocumentEditor'
 import { useFormBusy } from './formBusy'
 import type { LinkChipsOptions } from './LinkChips'
@@ -173,7 +174,7 @@ export function DocumentField({
     if (editor && !editor.isDestroyed && editor.isEditable === busy) editor.setEditable(!busy, false)
   }, [editor, busy])
 
-  const empty = useEditorState({ editor, selector: ({ editor: ed }) => !ed || ed.isEmpty })
+  const empty = useEditorState({ editor, selector: ({ editor: ed }) => !ed || (ed.isEmpty && onlyPlainLines(ed)) })
 
   // A press on the box's padding puts the caret in, as a Textarea's does.
   const into = (event: MouseEvent<HTMLDivElement>) => {

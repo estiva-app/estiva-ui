@@ -89,6 +89,19 @@ export function isEmptyDoc(editor: Editor): boolean {
   return empty
 }
 
+/**
+ * Nothing but plain lines: a heading, a list or a quote chosen on an empty line is something already. The placeholder
+ * is drawn over the first line in its own size, so over one of those it would sit beside their mark in the wrong size
+ * and still offer what was just chosen (PEE-120).
+ */
+export function onlyPlainLines(editor: Editor): boolean {
+  let plain = true
+  editor.state.doc.forEach((node) => {
+    if (node.type.name !== 'paragraph') plain = false
+  })
+  return plain
+}
+
 export interface BoxFrameProps {
   /** The box's editor, with `ComposeKeys` in its extensions and `COMPOSE_EDITOR_CLASSES` on it. `null` while it loads. */
   editor: Editor | null
@@ -181,6 +194,7 @@ export interface SendBoxProps {
  */
 export function SendBox({ editor, onSend, placeholder, tools, attachments, ready = false, holding = false, marked = false, selection, top, sendLabel, className }: SendBoxProps) {
   const [empty, setEmpty] = useState(true)
+  const [plain, setPlain] = useState(true)
   const canSend = (!empty || ready) && !holding
 
   const send = useCallback((): boolean => {
@@ -204,7 +218,10 @@ export function SendBox({ editor, onSend, placeholder, tools, attachments, ready
 
   useEffect(() => {
     if (!editor) return
-    const read = () => setEmpty(isEmptyDoc(editor))
+    const read = () => {
+      setEmpty(isEmptyDoc(editor))
+      setPlain(onlyPlainLines(editor))
+    }
     read()
     editor.on('update', read)
     return () => {
@@ -219,7 +236,7 @@ export function SendBox({ editor, onSend, placeholder, tools, attachments, ready
         marked={marked}
         selection={selection ?? {}}
         placeholder={placeholder}
-        empty={empty}
+        empty={empty && plain}
         attachments={attachments}
         top={top}
         footer={

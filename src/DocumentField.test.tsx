@@ -268,6 +268,22 @@ describe('what it shows', () => {
     expect(screen.queryByText('What happened?')).toBeNull()
   })
 
+  it('no placeholder once the empty line is a heading or a list, and it is back on a plain line (PEE-120)', async () => {
+    render(<Described placeholder="What happened?" />)
+    // Written in and emptied: the field opens with no line at all until something is typed.
+    await type('x')
+    act(() => void editorOf().commands.deleteRange({ from: 1, to: 2 }))
+    expect(screen.getByText('What happened?')).toBeTruthy()
+    const over = (change: (editor: Editor) => boolean) => {
+      act(() => void change(editorOf()))
+      return !!screen.queryByText('What happened?')
+    }
+    expect(over((editor) => editor.commands.setHeading({ level: 1 }))).toBe(false)
+    expect(over((editor) => editor.commands.setHeading({ level: 2 }))).toBe(false)
+    expect(over((editor) => editor.commands.setParagraph())).toBe(true)
+    expect(over((editor) => editor.commands.toggleBulletList())).toBe(false)
+  })
+
   it('[ opens the list the app supplies, and @ the people', async () => {
     render(<Described references={references} mentions={mentions} />)
     await type(' [')
