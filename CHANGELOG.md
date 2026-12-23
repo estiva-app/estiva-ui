@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.142.8 — 2026-12-23
+
+**Explore's search takes an exact phrase in quotes and leaves out a word with a minus** (PEE-130). Peek's own Explore
+page did both, as the record on search asks of every app; the kit's search did neither, so Peek could not take
+`ExploreList` without losing them.
+
+- `findsByWordStart`, and `ExploreList`'s search with it. An empty query still finds every name; one with nothing to
+  find in it ("-word" alone, or only punctuation) now finds none, as every Estiva search.
+- Callers: nothing to change. Ship's and Leaf's `FileTopics.tsx` pickers and their Explore pages gain both.
+
 ## 0.142.7 — 2026-12-22
 
 **A message held for the sign-in screen goes out in Ship too** (f3bc9f7b). Back from the screen's tap, Ship's box

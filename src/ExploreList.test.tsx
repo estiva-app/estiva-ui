@@ -49,6 +49,35 @@ describe('ExploreList', () => {
     expect(findsByWordStart('Item two', 'two IT')).toBe(true)
   })
 
+  it('leaves out a word typed with a minus, and finds an exact phrase in quotes', async () => {
+    render(<ExploreList words={words} icon={icon} lists={lists} tab="all" onTab={() => {}} onRetry={() => {}} onJoin={() => {}} />)
+    const search = screen.getByLabelText('Find an item')
+    await userEvent.type(search, 'item -tw')
+    expect(screen.getByText('Item one')).toBeTruthy()
+    expect(screen.queryByText('Item two')).toBeNull()
+    await userEvent.clear(search)
+    await userEvent.type(search, '"item two"')
+    expect(screen.getByText('Item two')).toBeTruthy()
+    expect(screen.queryByText('Item one')).toBeNull()
+  })
+
+  // The same answers as `referenceMatch` in @estiva-app/conversation, which Peek's launcher and the `[` list search by.
+  it.each([
+    ['Q4-plan review', '"plan review"', true],
+    ['Q4-plan review', '"review plan"', false],
+    ['Q4-plan review', '"plan rev"', false],
+    ['Q4-plan review', '"plan rev', true],
+    ['Q4-plan review', 'q4 -rev', false],
+    ['Q4-plan review', 'q4 -"plan review"', false],
+    ['Q4-plan review', 'q4 -"review plan"', true],
+    ['Q4-plan review', 'q4 -"plan rev', true],
+    ['Q4-plan review', 'q4 -', true],
+    ['Q4-plan review', '-pricing', false],
+    ['Q4-plan review', '', true],
+  ])('%s, asked %s: %s', (name, query, found) => {
+    expect(findsByWordStart(name, query)).toBe(found)
+  })
+
   it('says an empty tab in words, and the first tab’s words when nothing is listed at all', () => {
     const none: Record<ExploreTab, ExploreRow[]> = { all: [], yours: [], others: [], archived: [] }
     render(<ExploreList words={words} icon={icon} lists={none} tab="yours" onTab={() => {}} onRetry={() => {}} onJoin={() => {}} />)

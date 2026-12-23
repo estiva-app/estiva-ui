@@ -4,7 +4,7 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.142.7",
+    "packageVersion": "0.142.8",
     "exports": 275,
     "typeExports": 294,
     "files": null
@@ -5104,7 +5104,7 @@
       "kind": "helper",
       "importPath": "@estiva-app/ui",
       "sourceFile": "src/ExploreList.tsx",
-      "purpose": "Found when every typed word starts a word of its name, in any order: search matches word starts only, everywhere (Miky, 19 October). why: https://github.com/estiva-app/estiva-docs/blob/main/decisions/search-matches-every-word-as-a-word-start.md",
+      "purpose": "Found when every typed word starts a word of its name, in any order: search matches word starts only, everywhere (Miky, 19 October).",
       "purposeFrom": "comment",
       "props": [],
       "variants": [],
