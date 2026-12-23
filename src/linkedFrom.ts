@@ -77,7 +77,8 @@ export interface LinkedFromOptions<T extends LinkedSource = LinkedSource> {
   previewText: (body: string, people: Record<string, LinkedProfile> | undefined) => string
   /**
    * Whether a team marks the file at this address as one of its topics, from the team lists the app holds: it then
-   * draws # and is called a topic, where an initiative, the same kind of file, keeps ◎ (PEE-127).
+   * draws # and is called a topic, where an initiative, the same kind of file, keeps ◎ (PEE-127). It is asked about a
+   * file that was read: while a link loads, or when its file is gone, `unread.kind` and `unread.noun` say what it is.
    * why: https://github.com/estiva-app/estiva-docs/blob/main/decisions/a-space-is-the-teams-own-mark-on-a-topic-it-lists.md
    */
   isSpace?: (address: string) => boolean
@@ -196,7 +197,7 @@ function childrenOf<T extends LinkedSource>(object: T, options: LinkedFromOption
       title: titleOf(child),
       href: options.hrefOf(child, false),
       ...(key ? { key } : {}),
-      status: { label: status?.value ?? nounOf(child) ?? 'File', colour: colourOf(status?.colour) ?? 'muted' },
+      status: { label: status?.value ?? kindAndNounOf(child, options.isSpace).noun ?? 'File', colour: colourOf(status?.colour) ?? 'muted' },
       ...(person?.displayName ? { owner: { name: person.displayName, ...(person.picture ? { picture: person.picture } : {}), ...(person.bot ? { bot: true } : {}) } } : {}),
     }
   })
@@ -361,8 +362,8 @@ export function linkStateFrom<T extends LinkedSource>(
       state: 'unavailable',
       kind,
       noun: noun || unread.noun,
-      // Its app's name, its type having none: "You can't open this file in Notes".
-      ...(noun && !object.noun ? { named: true } : {}),
+      // Its app's name, its type having none: "You can't open this file in Notes". "Topic" is a type's word, never an app's.
+      ...(noun && !object.noun && kind !== 'space' ? { named: true } : {}),
       ...written,
     }
   }

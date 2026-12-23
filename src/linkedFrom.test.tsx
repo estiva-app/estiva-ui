@@ -242,6 +242,18 @@ describe('a team’s topic', () => {
     render(<LinkCard link={stateOf('Bugs')} />)
     expect(screen.getByText('Topic')).toBeTruthy()
   })
+
+  it('is called a topic where the reader cannot open it, even when its app names no type', () => {
+    const { noun: _, ...unnamed } = topic('Bugs')
+    render(<LinkRow link={linkStateFrom({ ...unnamed, appName: 'Peek', unreachable: true }, { kind: 'topic', noun: 'Initiative' }, options)} />)
+    expect(screen.getByText('You can\'t open this topic')).toBeTruthy()
+  })
+
+  it('is called a topic among the files a team’s card lists, beside an initiative', () => {
+    const team: LinkedSource = { ref: '39000:team', address: `39000:${OWNER}:team`, kind: 39000, noun: 'team', widget: 'card', slots: { title: { value: 'Product' } }, meta: [], actions: [], children: [topic('Bugs'), topic('Launch')] }
+    render(<LinkCard link={linkStateFrom(team, { kind: 'topic', noun: 'Team' }, options)} />)
+    expect(screen.getAllByText(/^(Topic|Initiative)$/).map((word) => word.textContent)).toEqual(['Topic', 'Initiative'])
+  })
 })
 
 describe('when it changed, and who made it', () => {
