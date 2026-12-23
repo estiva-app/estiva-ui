@@ -110,15 +110,65 @@ const COLUMNS: ListTableColumn[] = [
   { label: 'Active', width: 'medium', keep: 'low' },
 ]
 
-const wordsOf = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+/** The words of `text`: its runs of letters and digits, so "Q4-plan." is `q4`, `plan`. */
+const wordsOf = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+
+/** What a typed query asks for, and what it leaves out: words found by their start, and whole phrases. */
+interface Asked {
+  words: string[]
+  phrases: string[][]
+  notWords: string[][]
+  notPhrases: string[][]
+}
 
 /**
- * Found when every typed word starts a word of its name, in any order: search matches word starts only, everywhere (Miky, 19 October).
+ * Splits typed text as the relay and the `[` list do (`searchTerms` in `@estiva-app/conversation`, which the kit cannot
+ * import): `"…"` is a phrase, `-word` and `-"…"` are left out, anything else is a word. A quote still open is ignored, so
+ * `"short summ` finds by word starts while it is typed; after `-"` it ends the query.
+ */
+function askedOf(query: string): Asked {
+  const asked: Asked = { words: [], phrases: [], notWords: [], notPhrases: [] }
+  let rest = query
+  while ((rest = rest.trimStart())) {
+    const minus = rest.startsWith('-"')
+    if (minus || rest.startsWith('"')) {
+      const from = minus ? 2 : 1
+      const end = rest.indexOf('"', from)
+      if (end < 0) {
+        if (minus) break
+        rest = rest.slice(1)
+        continue
+      }
+      const phrase = wordsOf(rest.slice(from, end))
+      if (phrase.length > 0) (minus ? asked.notPhrases : asked.phrases).push(phrase)
+      rest = rest.slice(end + 1)
+      continue
+    }
+    const end = rest.search(/[\s"]/u)
+    const token = end < 0 ? rest : rest.slice(0, end)
+    rest = rest.slice(token.length)
+    const words = wordsOf(token)
+    if (words.length === 0) continue
+    if (token.startsWith('-')) asked.notWords.push(words)
+    else asked.words.push(...words)
+  }
+  return asked
+}
+
+/**
+ * Found when every typed word starts a word of its name, in any order: search matches word starts only, everywhere (Miky,
+ * 19 October). `"…"` asks for those whole words next to each other, and `-word` leaves out a name with a word starting
+ * that way. An empty query finds every name; one that only leaves words out finds none, as every Estiva search.
  * why: https://github.com/estiva-app/estiva-docs/blob/main/decisions/search-matches-every-word-as-a-word-start.md
  */
 export function findsByWordStart(name: string, query: string): boolean {
+  if (query.trim() === '') return true
   const names = wordsOf(name)
-  return wordsOf(query).every((word) => names.some((one) => one.startsWith(word)))
+  const starts = (word: string) => names.some((one) => one.startsWith(word))
+  const holds = (phrase: string[]) => names.some((_, at) => phrase.every((word, i) => names[at + i] === word))
+  const { words, phrases, notWords, notPhrases } = askedOf(query)
+  if (words.length + phrases.length === 0) return false
+  return words.every(starts) && phrases.every(holds) && !notWords.some((typed) => typed.every(starts)) && !notPhrases.some(holds)
 }
 
 /**
