@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.143.0 — 2026-12-23
+
+**A link to a team's topic draws the #, not an initiative's ◎** (PEE-127; Katerina, 19 Dec). Both are the same kind of
+file, and the kit chose the icon by kind alone, so each app drew # by hand in the `[` list and could not in a link.
+
+- `KindIcon` has a kind `space`: a team's topic, #. `thingKindOf` never answers it: the team's list says which is which.
+- `linkStateFrom` and `linkedFrom` take `isSpace(address)`. A file it names draws # and says "Topic" in its chip, row and card.
+- Breaking for types only: `ThingKind` and `LinkedKind` have one more member, so an exhaustive map over them needs it.
+  Callers: Peek's `lib/fileGlyph.ts` (`FileGlyph`, passed to `TopicState`), which excludes it. Ship and Leaf have none.
+
 ## 0.142.8 — 2026-12-23
 
 **Explore's search takes an exact phrase in quotes and leaves out a word with a minus** (PEE-130). Peek's own Explore

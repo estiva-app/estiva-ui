@@ -7,7 +7,7 @@ const meta = {
   title: 'Links & references/KindIcon',
   component: KindIcon,
   args: { kind: 'topic' },
-  argTypes: { kind: { control: 'select', options: ['topic', 'project', 'issue', 'file', 'message'] } },
+  argTypes: { kind: { control: 'select', options: ['topic', 'space', 'project', 'issue', 'file', 'message', 'artifact'] } },
 } satisfies Meta<typeof KindIcon>
 
 export default meta
@@ -15,6 +15,7 @@ type Story = StoryObj<typeof meta>
 
 const KINDS: { kind: ThingKind; name: string }[] = [
   { kind: 'topic', name: 'Initiative' },
+  { kind: 'space', name: 'A team’s topic' },
   { kind: 'project', name: 'Project' },
   { kind: 'issue', name: 'Issue' },
   { kind: 'file', name: 'Another app’s file' },

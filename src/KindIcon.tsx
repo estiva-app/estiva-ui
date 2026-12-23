@@ -1,4 +1,4 @@
-import { IconBox, IconFile, IconFileSpark, IconListDetails, IconMessage, IconTarget } from '@tabler/icons-react'
+import { IconBox, IconFile, IconFileSpark, IconHash, IconListDetails, IconMessage, IconTarget } from '@tabler/icons-react'
 import { cn } from './cn'
 
 /**
@@ -13,14 +13,19 @@ import { cn } from './cn'
  * 16 November. It wears ◎, as Peek's rail and rows do (Katerina, 18 November);
  * until then it was the dashed circle.
  *
+ * `space` is the code's name for a team's topic, which wears # (Katerina, 16 November: one icon per kind). It is the
+ * same kind of file as an initiative: the team's own list marks it, so only the app can say which one a file is
+ * (`isSpace` in `linkStateFrom`), never `thingKindOf`.
+ *
  * `artifact` is a page an AI made and saved (TYPES.md `osnova.artifact`), told
  * from a document at a glance by its spark (the approved Artifact prototype,
  * Miky, 16 December).
  */
-export type ThingKind = 'topic' | 'project' | 'issue' | 'file' | 'message' | 'artifact'
+export type ThingKind = 'topic' | 'space' | 'project' | 'issue' | 'file' | 'message' | 'artifact'
 
 const ICONS = {
   topic: IconTarget,
+  space: IconHash,
   project: IconBox,
   issue: IconListDetails,
   file: IconFile,

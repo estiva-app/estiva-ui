@@ -181,6 +181,7 @@ const KIND_SHAPE: Record<LinkedKind, LoadingShape> = {
   issue: { subtitle: true, summary: true, footer: 'pickers' },
   project: { subtitle: true, summary: true, rows: 3, ring: true, footer: 'pickers' },
   topic: { subtitle: true, summary: true, latest: true, footer: 'line' },
+  space: { subtitle: true, summary: true, latest: true, footer: 'line' },
   page: { subtitle: true, summary: true, footer: 'people' },
   // An Artifact is a page someone saved: its card is a page's.
   artifact: { subtitle: true, summary: true, footer: 'people' },
