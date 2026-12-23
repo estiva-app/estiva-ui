@@ -4,7 +4,7 @@
     "kind": "package",
     "repo": "estiva-ui",
     "package": "@estiva-app/ui",
-    "packageVersion": "0.142.8",
+    "packageVersion": "0.143.0",
     "exports": 275,
     "typeExports": 294,
     "files": null
@@ -6327,12 +6327,12 @@
       "kind": "component",
       "importPath": "@estiva-app/ui",
       "sourceFile": "src/KindIcon.tsx",
-      "purpose": "The icon before a thing's name that says what kind of thing it is: an initiative (`kind=\"topic\"`, ◎), a project, an issue, another app's file, or a message.",
+      "purpose": "The icon before a thing's name that says what kind of thing it is: an initiative (`kind=\"topic\"`, ◎), a team's topic (`kind=\"space\"`, #), a project, an issue, another app's file, or a message.",
       "purposeFrom": "page",
       "props": [
         {
           "name": "kind",
-          "takes": "topic | project | issue | file | message | artifact",
+          "takes": "topic | space | project | issue | file | message | artifact",
           "required": true,
           "note": null
         },
@@ -6360,6 +6360,7 @@
           "prop": "kind",
           "values": [
             "topic",
+            "space",
             "project",
             "issue",
             "file",

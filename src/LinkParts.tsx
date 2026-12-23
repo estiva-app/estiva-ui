@@ -54,7 +54,7 @@ export function LinkKey({ children, tone = 'muted' }: { children: string; tone?:
 }
 
 /** The kinds the apps have, in the words they use for them (Katerina, 29 Oct: "topic, project, issue, page or document"). */
-const KIND_NOUN: Partial<Record<LinkedKind, string>> = { issue: 'Issue', project: 'Project', topic: 'Topic', page: 'Document' }
+const KIND_NOUN: Partial<Record<LinkedKind, string>> = { issue: 'Issue', project: 'Project', topic: 'Topic', space: 'Topic', page: 'Document' }
 
 /** What it is, in a word: the app's own word, else its kind's. Another app's file, or words a person wrote, have none. */
 export function kindNounOf(linked: Pick<Linked, 'kind' | 'noun'>): string | undefined {

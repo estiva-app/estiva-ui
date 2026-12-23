@@ -75,6 +75,12 @@ export interface LinkedFromOptions<T extends LinkedSource = LinkedSource> {
   hrefOf: (object: T, top: boolean) => string
   /** A message's words for a one-line preview: marks stripped, references read as words. */
   previewText: (body: string, people: Record<string, LinkedProfile> | undefined) => string
+  /**
+   * Whether a team marks the file at this address as one of its topics, from the team lists the app holds: it then
+   * draws # and is called a topic, where an initiative, the same kind of file, keeps ◎ (PEE-127).
+   * why: https://github.com/estiva-app/estiva-docs/blob/main/decisions/a-space-is-the-teams-own-mark-on-a-topic-it-lists.md
+   */
+  isSpace?: (address: string) => boolean
   /** The workspace's people, for the owner picker's options. */
   directory?: Record<string, LinkedProfile>
   /**
@@ -131,6 +137,13 @@ function isMessage(object: LinkedSource): boolean {
 function nounOf(object: { noun?: string; appName?: string }): string | undefined {
   if (object.noun) return object.noun.charAt(0).toUpperCase() + object.noun.slice(1)
   return object.appName
+}
+
+/** The icon and the word of a file: its own, unless a team marks it as its topic (`isSpace`). */
+function kindAndNounOf(object: LinkedSource, isSpace: LinkedFromOptions['isSpace']): { kind: LinkedKind; noun?: string } {
+  const kind = linkedKindOfKind(object.kind, object.namedType)
+  if (kind === 'topic' && object.address && isSpace?.(object.address)) return { kind: 'space', noun: 'Topic' }
+  return { kind, noun: nounOf(object) }
 }
 
 function titleOf(object: LinkedSource): string {
@@ -295,7 +308,7 @@ export function linkedFrom<T extends LinkedSource>(object: T, options: LinkedFro
   }
   const onAct = object.archived ? undefined : options.onAct
   const key = keyOf(object)
-  const noun = nounOf(object)
+  const { kind, noun } = kindAndNounOf(object, options.isSpace)
   const status = statusOf(object, onAct)
   const owner = ownerOf(object, options, onAct)
   const children = childrenOf(object, options)
@@ -304,7 +317,7 @@ export function linkedFrom<T extends LinkedSource>(object: T, options: LinkedFro
   const author = owner ? undefined : authorOf(object, options.directory)
   return {
     id,
-    kind: linkedKindOfKind(object.kind, object.namedType),
+    kind,
     title: titleOf(object),
     href,
     ...(key ? { key } : {}),
@@ -343,10 +356,10 @@ export function linkStateFrom<T extends LinkedSource>(
   const why = unread.deleted ? { deleted: true } : unread.failed ? { failed: true } : {}
   if (object === null) return { state: 'unavailable', kind: unread.kind, noun: unread.noun, ...why, ...written }
   if (object.unreachable) {
-    const noun = nounOf(object)
+    const { kind, noun } = kindAndNounOf(object, options.isSpace)
     return {
       state: 'unavailable',
-      kind: linkedKindOfKind(object.kind, object.namedType),
+      kind,
       noun: noun || unread.noun,
       // Its app's name, its type having none: "You can't open this file in Notes".
       ...(noun && !object.noun ? { named: true } : {}),

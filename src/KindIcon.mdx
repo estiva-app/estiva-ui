@@ -6,7 +6,7 @@ import * as KindIconStories from './KindIcon.stories'
 # KindIcon
 
 The icon before a thing's name that says what kind of thing it is: an
-initiative (`kind="topic"`, ◎), a project, an issue, another app's file, or a
+initiative (`kind="topic"`, ◎), a team's topic (`kind="space"`, #), a project, an issue, another app's file, or a
 message. One table for every app,
 so the same thing wears the same icon wherever it is named.
 
@@ -42,6 +42,9 @@ import { KindIcon, thingKindOf } from '@estiva-app/ui'
 - `thingKindOf(eventKind)` turns an event kind into a kind of thing. A pointer
   written as `nostr:naddr…` carries its kind once decoded; a `nostr:nevent…`
   is a message.
+- An initiative and a team's topic are the same kind of file, so `thingKindOf` says
+  `topic` for both. Pass `space` when a team's list marks the file as one of its
+  topics; for a link, give `linkStateFrom` an `isSpace`.
 - The icon is `aria-hidden`: the name beside it says what it is.
 - **Which icon is which kind is this part's.** An app never picks its own icon
   for these. Its stroke is 1.5; it comes in two sizes and two tones: the

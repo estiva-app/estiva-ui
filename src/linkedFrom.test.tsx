@@ -220,6 +220,30 @@ describe('an Artifact’s link', () => {
   })
 })
 
+describe('a team’s topic', () => {
+  const topic = (d: string): LinkedSource => ({
+    ref: `30840:${OWNER}:${d}`, address: `30840:${OWNER}:${d}`, kind: 30840, noun: 'initiative', widget: 'row', slots: { title: { value: d } }, meta: [], actions: [],
+  })
+  const options: LinkedFromOptions = { hrefOf: () => '/x', previewText: (body) => body, isSpace: (address) => address.endsWith(':Bugs') }
+  const stateOf = (d: string) => linkStateFrom(topic(d), { kind: 'topic', noun: 'Initiative' }, options)
+
+  it('draws # in a chip, a row and a card, and is called a topic; an initiative keeps ◎ and its word', () => {
+    for (const draw of [(d: string) => <LinkChip link={stateOf(d)} />, (d: string) => <LinkRow link={stateOf(d)} />, (d: string) => <LinkCard link={stateOf(d)} />]) {
+      const space = render(draw('Bugs'))
+      expect(space.container.querySelector('.tabler-icon-hash')).not.toBeNull()
+      expect(space.container.querySelector('.tabler-icon-target')).toBeNull()
+      expect(space.container.textContent).not.toContain('Initiative')
+      cleanup()
+      const initiative = render(draw('Launch'))
+      expect(initiative.container.querySelector('.tabler-icon-target')).not.toBeNull()
+      expect(initiative.container.querySelector('.tabler-icon-hash')).toBeNull()
+      cleanup()
+    }
+    render(<LinkCard link={stateOf('Bugs')} />)
+    expect(screen.getByText('Topic')).toBeTruthy()
+  })
+})
+
 describe('when it changed, and who made it', () => {
   const now = Math.floor(Date.now() / 1000)
   const PAGE: LinkedSource = {
