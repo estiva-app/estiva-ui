@@ -7,7 +7,8 @@ lets you type at once; the relay's answer may then say it was archived. `Documen
 the last key, and turning read-only dropped that wait, so words typed in those 0.4 s were on the page and nowhere else:
 closing it lost them.
 
-- `DocumentEditor` with `hold.kept`: they are kept as it turns read-only. Nothing else changes.
+- `DocumentEditor` with `hold.kept`: they are kept as it turns read-only, and a save answered after that lets go only of
+  the words it saved, not of what was typed since. Nothing else changes.
 - Callers: nothing to change. Leaf's `LiveDocument.tsx` gains it; Ship and Peek once they pass `kept`.
 
 ## 0.143.0 — 2026-12-23

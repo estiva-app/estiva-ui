@@ -436,6 +436,8 @@ export function DocumentEditor({
   })
   // Whether the app keeps a text of this editor's: one left by the last close counts, whatever came of it.
   const keeping = useRef(lastClose !== undefined)
+  // The kept text as it would be saved. Unknown for one left by the last close.
+  const keptValue = useRef<string>(undefined)
   const letGo = useRef(() => {
     if (!keeping.current || !holdKey) return
     keeping.current = false
@@ -445,8 +447,10 @@ export function DocumentEditor({
   const keep = useRef((doc: JSONContent) => {
     const { codec: words, hold: store } = latest.current
     if (!store?.kept || !holdKey) return
-    if (words.write(doc).value === saved.current) return letGo.current()
+    const { value: written } = words.write(doc)
+    if (written === saved.current) return letGo.current()
     keeping.current = true
+    keptValue.current = written
     store.kept.keep(holdKey, { doc: JSON.stringify(doc), from: saved.current })
   })
   /*
@@ -585,8 +589,8 @@ export function DocumentEditor({
           // A save out as the sign-in ended: what was held then may hold more than this, typed since.
           const store = latest.current.hold
           if (store && holdKey && !store.ended()) store.release(holdKey)
-          letGo.current()
-          // What was typed while it was out is not in it, and is kept again.
+          // What was typed while it was out is not in it, and stays kept: a page read only since does not keep it again.
+          if (keptValue.current === undefined || keptValue.current === next.value) letGo.current()
           if (!left.current) keepSoon.current()
         }
         if (left.current) {

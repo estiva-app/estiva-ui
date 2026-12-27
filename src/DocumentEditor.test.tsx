@@ -637,6 +637,21 @@ describe('the page closing', () => {
     expect(left.get('doc-1')?.doc).toContain('First line and more')
   })
 
+  it('read-only with somebody else’s words while a save is out: what was typed since that save stays kept', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { hold, left } = store()
+    let answer: (ok: boolean) => void = () => {}
+    const onCommit = () => new Promise<boolean>((resolve) => (answer = resolve))
+    const { rerender } = render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={onCommit} />)
+    await type(' saved')
+    await leave()
+    await type(' and typed since')
+    rerender(<Doc value={doc(para('p1', 'Theirs'))} hold={hold} holdKey="doc-1" onCommit={onCommit} readOnly />)
+    await act(async () => answer(true))
+    act(() => void vi.advanceTimersByTime(1000))
+    expect(left.get('doc-1')?.doc).toContain('First line saved and typed since')
+  })
+
   it('keeps nothing when all of it is saved, and nothing once the sign-in has ended', async () => {
     const { hold, left, end } = store()
     render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={async () => true} />)
