@@ -626,6 +626,17 @@ describe('the page closing', () => {
     expect(left.size).toBe(1)
   })
 
+  it('read-only a moment after the last key, as a page archived meanwhile turns: the words are kept', async () => {
+    const { hold, left } = store()
+    const onCommit = vi.fn(async () => true)
+    const { rerender } = render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={onCommit} />)
+    await type(' and more')
+    rerender(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={onCommit} readOnly />)
+    await settle()
+    expect(onCommit).not.toHaveBeenCalled()
+    expect(left.get('doc-1')?.doc).toContain('First line and more')
+  })
+
   it('keeps nothing when all of it is saved, and nothing once the sign-in has ended', async () => {
     const { hold, left, end } = store()
     render(<Doc value={firstLine} hold={hold} holdKey="doc-1" onCommit={async () => true} />)

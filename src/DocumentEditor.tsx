@@ -662,6 +662,8 @@ export function DocumentEditor({
     return () => {
       window.removeEventListener('beforeunload', leaving)
       window.removeEventListener('pagehide', gone)
+      // Read-only from here, as when the page turns out archived: what was typed a moment ago is kept before the wait goes.
+      if (toKeep.current !== undefined) keepNow.current()
       clearTimeout(toKeep.current)
       toKeep.current = undefined
     }
