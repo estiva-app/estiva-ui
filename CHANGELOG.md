@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.143.1 — 2026-12-27
+
+**Words typed just before a page turns read-only are kept** (LEAFO-6). Leaf opens a document from this device's copy and
+lets you type at once; the relay's answer may then say it was archived. `DocumentEditor` keeps what is typed 0.4 s after
+the last key, and turning read-only dropped that wait, so words typed in those 0.4 s were on the page and nowhere else:
+closing it lost them.
+
+- `DocumentEditor` with `hold.kept`: they are kept as it turns read-only, and a save answered after that lets go only of
+  the words it saved, not of what was typed since. Nothing else changes.
+- Callers: nothing to change. Leaf's `LiveDocument.tsx` gains it; Ship and Peek once they pass `kept`.
+
 ## 0.143.0 — 2026-12-23
 
 **A link to a team's topic draws the #, not an initiative's ◎** (PEE-127; Katerina, 19 Dec). Both are the same kind of
